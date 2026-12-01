@@ -1,0 +1,31 @@
+/* 「カードをつくる」（絵をかく画面）の背景：緑のカッティングマット（2026-11-30 ユーザーの見本「らくがきカード鑑定所」）
+   大きい方眼120px＋細かい方眼24px。紙はマスキングテープでとめる。道具は白い紙のパネルにのせる（中の文字・ボタンは今のまま） */
+body:has(#app.draww){
+  --dm:#2e5a4b;--dm-deep:#1f3f34;--dm-line:rgba(214,235,224,.10);--dm-line2:rgba(214,235,224,.22);--on-dm:#e6efe9;--on-dm-soft:#a9c2b6;
+  background-color:var(--dm);
+  background-image:linear-gradient(var(--dm-line2) 1px,transparent 1px),linear-gradient(90deg,var(--dm-line2) 1px,transparent 1px),
+    linear-gradient(var(--dm-line) 1px,transparent 1px),linear-gradient(90deg,var(--dm-line) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+}
+/* マットの上の文字とボタン */
+#app.draww .dtop>b{color:var(--on-dm)}
+#app.draww .dtop .btn.ghost{background:transparent;color:var(--on-dm);border-color:var(--on-dm-soft);box-shadow:none}
+#app.draww .dtop .btn.ghost[disabled]{opacity:.4}
+#app.draww .dtop .btn.ghost svg{color:var(--on-dm)}
+#app.draww .kindsw>span{color:var(--on-dm-soft)}
+#app.draww .kindsw .btn{box-shadow:2px 3px 0 var(--dm-deep)}
+#app.draww .dhint{color:var(--on-dm-soft);margin-top:14px}   /* 右下のテープにかからないように */
+/* 紙：影を少し強く・マスキングテープ */
+#app.draww .dpadcol{margin-top:8px}
+#app.draww .padw{box-shadow:0 2px 0 rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.22);border-color:#cdd5d0}
+#app.draww .padbox{position:relative}
+/* マスキングテープ：紙（.padw）の左上と右下（右上は大きさのボタンがあるので）。紙の幅は 09_drawcard.css と同じ式なので、紙の左右のはしから14px */
+.padbox .tape{display:none}
+#app.draww .padbox .tape{display:block;position:absolute;width:86px;height:24px;background:rgba(236,226,196,.86);box-shadow:0 1px 1px rgba(0,0,0,.08);z-index:3;pointer-events:none}
+#app.draww .padbox .tape.tl{top:-10px;left:calc((100% - min(100%,max(260px,100dvh - 190px)))/2 + 10px);transform:rotate(-7deg)}
+#app.draww .padbox .tape.br{bottom:-10px;right:calc((100% - min(100%,max(260px,100dvh - 190px)))/2 + 10px);transform:rotate(-5deg)}
+/* 道具：白い紙のパネル */
+#app.draww .dtools{background:#fdfdfb;color:var(--ink);padding:12px 12px 14px;border-radius:2px;box-shadow:0 2px 0 rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.18)}
+@media (min-width:900px) and (min-aspect-ratio:5/4){   /* 広い画面は紙が左につく（09_drawcard.css） */
+  #app.draww .padbox .tape.tl{left:10px}#app.draww .padbox .tape.br{right:auto;left:calc(min(calc(100dvh - 150px),calc(100vw - 530px)) - 96px)}
+}

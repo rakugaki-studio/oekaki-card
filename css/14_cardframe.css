@@ -1,0 +1,206 @@
+/* ---------- カードの枠（2026-11-23 ユーザーの見本をベースに） ----------
+   あざやかな属性色の太い枠／左上に大きなコストの丸・太字の名前・右上に属性のメダル／
+   絵のらん（属性色のうすい背景）に効果のらんを重ねる（「共鳴」「2G」の札）／
+   下にこい色の ATK 板・明るい HP 板・あいだにカード番号／左右の印はふちにまたがる丸
+   部品の大きさはカードの大きさから決める（.card を container にして cqmin で） */
+.card.m,.card.t{
+  container-type:size;
+  --ef:var(--ec);
+  --efd:color-mix(in srgb,var(--ef) 52%,#000);--efdd:color-mix(in srgb,var(--ef) 34%,#000);
+  --efl:color-mix(in srgb,var(--ef) 52%,#fff);--efp:color-mix(in srgb,var(--ef) 13%,#fff);
+  --cardf:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  /* 部品の大きさ（使う所で .card の大きさから計算される） */
+  --cs:clamp(16px,12.5cqmin,38px);   /* コストの丸 */
+  --es:clamp(15px,11cqmin,34px);     /* 属性のメダル */
+  --nf:clamp(10.5px,7cqmin,21px);    /* 名前の字 */
+  --ss:clamp(15px,10cqmin,30px);     /* 左右の印 */
+  --sh:clamp(18px,11cqmin,34px);     /* ATK/HP の板の高さ */
+  --sf:clamp(13px,9cqmin,27px);      /* ATK/HP の数字 */
+  --tf:clamp(8px,4.4cqw,13px);       /* 効果のらんの字 */
+  --fp:5px;                          /* 枠の太さ */
+  background:
+    repeating-linear-gradient(118deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),
+    linear-gradient(155deg,var(--efl) 0%,var(--ef) 30%,var(--ef) 68%,var(--efd) 100%);
+  border:1.5px solid var(--efdd);border-radius:9px;padding:var(--fp) var(--fp) calc(var(--fp) - 1px);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38),0 1px 0 rgba(0,0,0,.35),0 5px 10px rgba(0,0,0,.3);
+  color:#1b1815}
+/* 枠の色（属性の色をあざやかに） */
+.card.e-fire{--ef:#cf3f2a}
+.card.e-water{--ef:#2a7bcb}
+.card.e-thunder{--ef:#e09312}
+.card.e-forest{--ef:#3a9441}
+.card.e-light{--ef:#c9a640}
+.card.e-dark{--ef:#6d45ad}
+.card.t{--ef:#5f6b78}
+.card.t.mt{--ef:#4c6f92}
+.card.res{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38),0 0 0 2.5px var(--brass),0 5px 10px rgba(0,0,0,.3)}
+
+/* 名前の帯：左に大きなコストの丸、右に属性のメダル */
+.card .plate{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:calc(var(--cs)*.18);
+  min-height:calc(var(--cs)*.8);margin:0 0 3px;padding:1px calc(var(--es)*.12) 1px 0;
+  background:linear-gradient(180deg,#fff 0%,#fff 45%,var(--efp) 100%);color:#1b1815;
+  border-radius:calc(var(--cs)*.5) calc(var(--es)*.5) calc(var(--es)*.5) calc(var(--cs)*.5);
+  box-shadow:0 0 0 1.5px var(--efdd),inset 0 -2px 0 rgba(0,0,0,.07)}
+.card .plate .nm{flex:1;min-width:0;text-align:left;color:#1b1815;font:900 var(--nf)/1.08 var(--cardf);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .coin,.card .eli{flex:none;box-sizing:border-box;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 36% 30%,var(--efl),var(--ef) 48%,var(--efd));
+  box-shadow:0 0 0 1.5px var(--efdd),0 1px 2px rgba(0,0,0,.35)}
+.card .coin{width:var(--cs);height:var(--cs);margin:calc(var(--cs)*-.12) 0;border:calc(var(--cs)*.09) solid #fff;
+  color:#fff;font:900 calc(var(--cs)*.58)/1 var(--cardf);text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.card .eli{width:var(--es);height:var(--es);margin:calc(var(--es)*-.1) calc(var(--es)*-.12) calc(var(--es)*-.1) auto;border:calc(var(--es)*.08) solid #fff}
+.card .eli .ei{width:58%;height:58%;fill:#fff}
+.card .spm{margin-left:0;width:calc(var(--es)*.8);height:calc(var(--es)*.8);font-size:calc(var(--es)*.5);line-height:calc(var(--es)*.8)}
+
+/* 絵のらん */
+.card .cbody{position:relative;flex:1 1 0;min-height:0;padding:0;gap:0;border-radius:5px;overflow:hidden;display:flex;flex-direction:column;
+  background:radial-gradient(120% 95% at 50% 36%,#fff 0%,var(--efp) 55%,color-mix(in srgb,var(--ef) 30%,#fff) 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85),0 0 0 1.5px var(--efdd)}
+.card .cart{flex:1 1 0;min-height:12px;margin:0!important;border-radius:0}
+.card .cnone{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .cnone .ei{height:62%;max-height:none;width:auto;fill:var(--ef);opacity:.2}
+
+/* 効果のらん：絵の下のほうに白いらんを重ねる */
+.card .cfxbox{position:absolute;left:4%;right:4%;bottom:4%;z-index:1;margin:0;padding:.45em .6em;border-radius:6px;
+  background:rgba(255,255,255,.9);box-shadow:0 1px 3px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:0;font-size:var(--tf)}
+.card .crt,.card .csp{display:flex;align-items:center;gap:.5em;min-width:0;font-size:1em;line-height:1.25;color:#1b1815;padding:.28em 0}
+.card .csp{border-top:1px solid rgba(0,0,0,.13)}
+.card .crt span,.card .csp span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-family:var(--cardf)}
+.card .crt.on{color:#1b1815}
+.card .crt.on::before{content:none}
+.card .pill{flex:none;display:inline-block;min-width:3.1em;text-align:center;font:700 .86em/1.5 var(--cardf);padding:0 .5em;border-radius:3px;
+  background:var(--efd);color:#fff;letter-spacing:.04em}
+.card .crt.on .pill,.card .csp.ok .pill{background:var(--brass);color:var(--ink)}
+.card.t .cfxbox{gap:.3em}
+.card.t .cfxbox .pill{align-self:flex-start}
+.card.t .ctx{font:700 1em/1.35 var(--cardf);color:#1b1815}
+.card.t .cbody:not(:has(.cart)) .cfxbox{position:static;flex:1 1 auto;margin:4%;box-shadow:none;background:rgba(255,255,255,.7)}
+
+/* ATK／番号／HP */
+.card .cst{flex:none;display:flex;align-items:stretch;justify-content:space-between;gap:3px;height:var(--sh);padding:0;margin-top:3px}
+.card .cst span{display:flex;align-items:center;gap:.18em;height:auto;min-width:0;border-radius:4px;box-shadow:none;
+  font:900 var(--sf)/1 var(--cardf);letter-spacing:0}
+.card .cst i{font:700 calc(var(--sf)*.42)/1 var(--cardf);font-style:normal;opacity:.85;margin-right:.1em}
+.card .cst .atk{background:linear-gradient(180deg,color-mix(in srgb,var(--ef) 62%,#000),var(--efdd));color:#fff;
+  clip-path:polygon(0 0,84% 0,100% 50%,84% 100%,0 100%);padding:0 calc(var(--sh)*.55) 0 calc(var(--sh)*.25);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25)}
+.card .cst .hp{background:linear-gradient(180deg,#fff,var(--efp));color:#1b1815;
+  clip-path:polygon(16% 0,100% 0,100% 100%,16% 100%,0 50%);padding:0 calc(var(--sh)*.25) 0 calc(var(--sh)*.55);
+  box-shadow:inset 0 0 0 1.5px var(--efd)}
+.card .cst .hp i{opacity:.6}
+.card .cst .atk.up{background:linear-gradient(180deg,#f3c45a,#b07a14);color:#2a1d05;box-shadow:none}
+.card .cst .hp.hurt{background:linear-gradient(180deg,#fde3dc,#f4c3b7);color:#a3271d}
+.card .cst .cno{flex:1;justify-content:center;background:none!important;padding:0;clip-path:none;box-shadow:none!important;
+  font:700 calc(var(--sf)*.36)/1 var(--cardf);color:rgba(255,255,255,.88);letter-spacing:.08em;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.card.t .cst{justify-content:center;height:calc(var(--sh)*.5)}
+
+/* 左右の印：ふちにまたがる丸 */
+.card .seal.tab{position:absolute;top:50%;z-index:3;width:var(--ss);height:var(--ss);margin-top:calc(var(--ss)/-2);border-radius:50%;font-size:calc(var(--ss)*.5);
+  border:calc(var(--ss)*.1) solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.42),0 2px 3px rgba(0,0,0,.3)}
+.card .seal.tab.l{left:calc(var(--ss)*-.42)}.card .seal.tab.r{right:calc(var(--ss)*-.42)}
+.seal{border-radius:50%}
+.seal .si{width:62%;height:62%;fill:#fff}
+
+/* 小さいカード（手札・一覧）：枠を細く、効果のらんは絵の下に */
+.card.mini{--fp:3px;border-radius:7px}
+.card.mini .plate{margin-bottom:2px}
+.card.mini .plate .nm{white-space:normal;letter-spacing:0}
+.card.mini .eli{display:none}   /* 名前を広く（属性は枠の色で分かる） */
+.card.mini .cfxbox{position:static;flex:none;margin:0;padding:1px 3px;border-radius:0 0 4px 4px;box-shadow:none;background:rgba(255,255,255,.92);font-size:8px}
+.card.mini .crt,.card.mini .csp{padding:1px 0;gap:3px}
+.card.mini .pill{min-width:0;padding:0 3px;font-size:7px;line-height:11px}
+.card.mini .cst{margin-top:2px}
+.card.mini .cst .cno{display:none}
+.card.mini.t .cfxbox{flex:1 1 auto}
+.card.mini.t .ctx{font-size:8.5px;line-height:1.25}
+.card.mini .seal.tab.l{left:calc(var(--ss)*-.28)}.card.mini .seal.tab.r{right:calc(var(--ss)*-.28)}
+
+/* 場のカード：名前は2行まで折り返す。絵つきは文字を出さず、ATK/HP を絵に重ねる */
+.slot .card .plate .nm{white-space:normal;max-height:2.2em}
+.slot .card .cst .cno{display:none}
+.slot .card.m:not(.fa) .crt{flex:none}
+.slot .card.fa .cst{position:absolute;left:calc(var(--fp) + 2px);right:calc(var(--fp) + 2px);bottom:calc(var(--fp) + 2px);margin:0;z-index:2;pointer-events:none}
+.slot .card.fa .cst span{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+/* 場のカード：いま働いている共鳴効果の札（共鳴しているカードだけ、ATK/HP の上に）。
+   .off＝消されている（線で消す）、.once＝共鳴した瞬間の効果でもう働いた、.bn＝同属共鳴・フルレゾナンスの ATK */
+.slot .card.fa .cres{position:absolute;left:calc(var(--fp) + 2px);right:calc(var(--fp) + 2px);bottom:calc(var(--fp) + var(--sh) + 5px);z-index:2;pointer-events:none;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:2px;font:700 clamp(8.5px,6.4cqw,12px)/1.25 var(--cardf);letter-spacing:0}
+.cres b,.cres i{font-style:normal;padding:.1em .4em;border-radius:3px;box-shadow:0 0 0 1.2px var(--ink),0 1px 2px rgba(0,0,0,.3)}
+.cres b{background:var(--ink);color:#f6d27a;font-weight:900}
+.cres i{background:#fde7a6;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.cres i.bn{background:#fff7dd}
+.cres i.once{background:#f1ece0;color:#6a6358}
+.cres i.once small{font-size:.8em;margin-left:.25em;padding:0 .2em;border-radius:2px;background:#6a6358;color:#fff}
+.cres i.off{background:#e4e0d8;color:#8a8478;text-decoration:line-through;box-shadow:0 0 0 1.2px #8a8478}
+
+/* しかけ：場のふち（右）に小さな札。絵＋名前＋あと何ターン。もうすぐ働くもの（あと1）は赤 */
+.lane .traps{position:absolute;right:10px;z-index:9;display:flex;align-items:center;gap:4px;max-width:calc(100% - 20px)}
+.lane.op .traps{top:-11px}.lane.me .traps{bottom:-11px}
+.traps .tlab{font:700 9px/1 var(--minc);color:#7d7766;background:var(--mat);padding:0 3px;letter-spacing:.1em}
+.traps .trap{display:flex;align-items:center;gap:3px;min-width:0;height:22px;padding:0 6px 0 2px;border:1.5px solid var(--ink);border-radius:11px;background:#fff8e6;
+  box-shadow:1px 2px 0 rgba(60,50,40,.35);font:700 10px/1 "Zen Kaku Gothic New",var(--minc);color:var(--ink);cursor:pointer}
+.traps .tart{flex:none;width:18px;height:18px;border-radius:50%;background-color:#fff;background-position:center;background-size:80%;background-repeat:no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.traps .tnm{min-width:0;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.traps .trap b{flex:none;padding:1px 4px;border-radius:6px;background:var(--ink);color:#f6d27a;font-size:9.5px}
+.traps .trap.soon{background:#ffe3da;border-color:#a3271d}
+.traps .trap.soon b{background:#a3271d;color:#fff}
+@media (max-width:560px){.traps .tnm{display:none}.traps .tlab{display:none}}
+@media (orientation:landscape) and (max-height:560px){.traps .tnm{display:none}}
+
+/* 相手の手札：相手の情報らん（.pinfo.pt）に裏向きのカード＋枚数 */
+.pinfo .ohand{display:flex;align-items:center;gap:6px;flex:none}
+.ohand .obk{display:flex;align-items:flex-start;padding:2px 2px 4px}
+/* カードの裏（ふつうのスリーブ）。自分でかいたスリーブは sleeve.js が .slp0/.slp1/.sl-<id> で絵をのせる */
+.cback{display:block;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:3px;
+  background:radial-gradient(circle at 50% 50%,#f0b53f 0 12%,#fbf8f1 13% 19%,transparent 20%),repeating-linear-gradient(45deg,#365f86 0 2px,#4a78a3 2px 4px);
+  box-shadow:inset 0 0 0 1.5px #fbf8f1,1px 1px 0 rgba(0,0,0,.25)}
+.ohand .obk i{width:20px;height:28px;margin-left:-10px;transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%}
+/* 山札（両方の情報らん）：スリーブのカード1枚＋枚数（2026-11-24 ユーザー指示で重ねた形をやめた） */
+.pinfo .dpile{display:flex;align-items:center;gap:5px;flex:none}
+.dpile .cback{width:22px;height:31px}
+.dpile b{font:900 15px/1 "Zen Kaku Gothic New",var(--minc);color:var(--ink)}
+.dpile b::before{content:'山札';display:block;font:700 8.5px/1 var(--minc);color:#7d7766;letter-spacing:.08em;margin-bottom:2px}
+/* アトリエのスリーブのらん */
+.slrow{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 10px}
+.slt{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-size:11px;color:#7d7766}
+.slt .cback{width:62px;height:87px;border-radius:5px}
+.slt.on .cback{outline:3px solid var(--brass);outline-offset:2px}
+.slt.on span{color:var(--ink);font-weight:700}
+.btn.slnew{width:62px;height:87px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;line-height:1}
+.btn.slnew small{font-size:9px;margin-top:4px;line-height:1.3}
+.slask{display:flex;flex-direction:column;align-items:center;gap:8px}
+.slbig{width:144px;height:200px;border-radius:8px;border-width:2px}
+.ohand .obk i:first-child{margin-left:0}
+.ohand .onum{display:flex;align-items:baseline;gap:3px;white-space:nowrap}
+.ohand .onum small{font:700 9px/1 var(--minc);color:#7d7766;letter-spacing:.08em}
+.ohand .onum b{font:900 20px/1 "Zen Kaku Gothic New",var(--minc);color:var(--ink)}   /* --cardf は .card の中だけなので直接 */
+.ohand.pop .obk,.traps .trap.pop{animation:ohpop .4s ease-out}
+@keyframes ohpop{0%{transform:translateY(-5px) scale(1.12)}100%{transform:none}}
+/* せまい画面：カードを小さく・重ねを多く */
+@media (max-width:560px){
+  .ohand .obk i{width:14px;height:20px;margin-left:-9px}
+  .dpile .cback{width:16px;height:22px}
+  .ohand .onum b{font-size:17px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .gside .ohand{gap:4px}
+  .ohand .obk i{width:12px;height:17px;margin-left:-7px}
+  .dpile .cback{width:13px;height:18px}
+  .dpile b{font-size:13px}
+  .ohand .onum b{font-size:15px}
+}
+
+/* 2つ目の共鳴効果（くわしい画面） */
+.dsec .dres2{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(0,0,0,.15)}
+
+/* くわしい画面：左に大きいカード、右に ATK/HP・プロフィール */
+.dtop{display:flex;gap:10px;align-items:flex-start;margin-bottom:2px}
+.dbig{flex:none;padding:2px 12px 4px}
+.dside{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dside .dprof{margin:0}
+.clist .dtop{flex-direction:column;align-items:center}
+.clist .dside{align-self:stretch}
+.clist .card.big{--bh:270px}
+@media (max-width:480px){.dbig .card.big{--bh:min(220px,40vh)}}
+/* くわしい画面の大きいカード */
+.card.big{--fp:7px;--bh:min(300px,46vh);height:var(--bh);width:calc(var(--bh)*.716);flex:none;border-radius:12px;
+  --cs:15cqmin;--es:13.5cqmin;--nf:8.6cqmin;--ss:12.5cqmin;--sh:14cqmin;--sf:12cqmin;--tf:clamp(9px,5cqw,13px)}

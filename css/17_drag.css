@@ -1,0 +1,21 @@
+/* ドラッグで召喚・アタック（js/ui/drag.js） */
+/* 手札：横のスクロールはそのまま、たてに動かすとドラッグ。自分の場のモンスター：ドラッグ */
+.hand .hcw{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lane.me .slot{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.dragging,body.dragging *{cursor:grabbing!important}
+body.dragging .hand .hcw:hover .card{transform:none}
+
+/* 指についてくるカード（えんぴつの影） */
+.drgcard{position:fixed;left:0;top:0;z-index:9000;pointer-events:none;will-change:transform}
+.drgcard>.card{box-shadow:0 0 0 2.5px var(--brass),5px 9px 0 rgba(42,36,28,.28)}
+
+/* 落とせる所の上にいるとき */
+.slot.tg.dhov{border-style:solid;border-width:3px;background:rgba(240,181,63,.22)}
+.slot.tg.dhov:not(.mine){background:rgba(208,99,78,.16)}
+.slot.tg.dhov>.card{outline-width:3px;transform:scale(1.04)}
+
+/* アタックの矢印：えんぴつのふち＋クレヨンの黄 */
+.drgarrow{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;pointer-events:none;overflow:visible}
+.drgarrow .a0{fill:none;stroke:var(--ink,#2a241c);stroke-width:9;stroke-linecap:round}
+.drgarrow .a1{fill:none;stroke:var(--brass,#f0b53f);stroke-width:4.5;stroke-linecap:round;stroke-dasharray:14 7}
+.drgarrow .ah{fill:var(--brass,#f0b53f);stroke:var(--ink,#2a241c);stroke-width:3;stroke-linejoin:round}

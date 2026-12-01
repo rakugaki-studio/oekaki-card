@@ -1,0 +1,95 @@
+/* ---------- オンライン対戦 ---------- */
+.olin{margin:0;font:400 17px var(--minc);padding:9px 10px}
+.olways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+.olway{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px 14px;border:2px dashed var(--line2);border-radius:6px;background:rgba(255,253,247,.7)}
+.olway h4{margin:0;font:400 16px var(--minc);letter-spacing:.06em}
+.olway p{margin:0;line-height:1.6}
+.olway .btn{padding:12px;font-size:15px}
+.olcodein{letter-spacing:.08em;text-transform:uppercase}
+.olcodein::placeholder{letter-spacing:0;font-size:14px;text-transform:none}
+@media (max-width:520px){.olways{grid-template-columns:minmax(0,1fr)}}
+.olmsg{margin:0 0 10px;padding:8px 10px;font-size:13px;line-height:1.6;background:#fff4d8;border:1.5px solid var(--pencil);border-radius:4px;color:var(--ink)}
+.olresume{display:flex;align-items:center;gap:8px;padding:9px 10px;margin-bottom:8px;border:2px solid var(--pencil);border-radius:6px;background:#fff4d8}
+.olresume span{flex:1;min-width:0;font:400 15px var(--minc)}
+.olresume small{display:block;font:400 12px var(--goth);color:var(--sub);overflow-wrap:anywhere}
+.olresume .btn{padding:7px 11px;font-size:13px;flex:none}
+/* 待ち合わせ */
+.olroom{width:100%;max-width:480px;margin:0 auto;text-align:center}
+.olcard{margin-top:16px;padding:14px 10px 16px;background:#fffdf7;border:2px solid var(--pencil);border-radius:8px 6px 9px 7px;box-shadow:3px 4px 0 var(--pencil)}
+.olcard small{display:block;color:var(--sub);font-size:12px;letter-spacing:.1em}
+.olcode{display:block;margin:6px 0 4px;font:400 clamp(30px,10.5vw,46px)/1.2 var(--minc);letter-spacing:.06em;white-space:nowrap;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.olshare{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.olshare .btn{min-width:110px}
+.olhow{line-height:1.7;font-size:13px}
+.olstate{margin:18px 0 10px;min-height:1.7em;font:400 15px/1.7 var(--minc)}
+/* 対戦中 */
+.olnet{font-size:10px;color:#a8302a;border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.olnet:empty{display:none}
+/* 小さいスマホ：10文字の名前でも情報の段が増えないように */
+@media (max-width:420px){
+  .pinfo.net .who .nm{max-width:5.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.olres{min-height:1.5em;font-family:var(--minc)}
+/* ランダムマッチ（lobby.js） */
+.olway.olrand{margin:18px 0 6px;flex-direction:row;align-items:center;border-style:solid;border-color:var(--pencil);background:#fff4d8}
+.olway.olrand>div{flex:1;min-width:0}
+.olway.olrand .btn{flex:none;min-width:130px}
+@media (max-width:420px){.olway.olrand{flex-direction:column;align-items:stretch}}
+.olor{margin-top:16px}
+.olor+.olways{margin-top:8px}
+.olwait{display:flex;flex-direction:column;align-items:center;gap:8px}
+.olwait b{font:400 20px var(--minc);letter-spacing:.06em}
+/* えんぴつの点が順にはねる */
+.olspin{display:flex;gap:9px;height:16px;align-items:flex-end}
+.olspin i{width:10px;height:10px;border-radius:50% 45% 55% 48%;background:var(--ink);animation:olhop 1.1s ease-in-out infinite}
+.olspin i:nth-child(2){animation-delay:.18s;background:var(--brass);box-shadow:0 0 0 1.5px var(--ink)}
+.olspin i:nth-child(3){animation-delay:.36s}
+@keyframes olhop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.olspin i{animation:none}}
+
+/* オンラインのレート（rate.js） */
+.olrk{display:inline-block;font:700 11px/1 var(--goth);padding:3px 7px 2px;border:1.5px solid var(--pencil);border-radius:3px;color:#fff;letter-spacing:.06em;vertical-align:2px;margin-right:6px}
+.olrk.rk-bronze{background:#9a6338}.olrk.rk-silver{background:#7d858d}.olrk.rk-gold{background:#c4921f;color:#2c2105}.olrk.rk-pla{background:#3f8b8f}.olrk.rk-dia{background:#3d63b8}
+.olrate{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;margin-top:6px;font-family:var(--minc)}
+.olrate b{font:800 22px/1 var(--minc);color:var(--ink)}
+.olrate small{font:400 12px var(--goth);color:var(--sub)}
+.olroom .olrate{justify-content:center}
+.olvs{margin-left:4px;font-weight:700}
+.olvs .olrk{margin:0 3px 0 0;font-size:9.5px;padding:2px 5px 1px}
+.olrres{margin:8px 0 2px;font:400 15px var(--minc)}
+.olrres b{font:800 24px var(--minc);margin:0 4px}
+.olrres .up{color:#2f7a3a;font-weight:800}.olrres .down{color:#a8302a;font-weight:800}
+/* みんなのランキング（ranking.js） */
+.olrbtn{display:flex;flex-direction:column;gap:8px;flex:none;min-width:150px}
+@media (max-width:420px){.olrbtn{min-width:0}}
+.ollb .ollbme{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ollb .ollbme>div{font-family:var(--minc);font-size:16px}
+.ollb .ollbme .rv{font:800 22px var(--minc);margin-left:6px}
+.ollb .ollbme p{margin:0;font-size:12.5px;line-height:1.6}
+.ollist{list-style:none;margin:6px 0 0;padding:0;text-align:left}
+.ollist li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1.5px dashed var(--line2);font-family:var(--minc)}
+.ollist li:nth-child(-n+3) .no{background:var(--brass);color:var(--ink);border:1.5px solid var(--pencil)}
+.ollist li.me{background:#fff4d8}
+.ollist .no{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 13px var(--goth);color:var(--sub)}
+.ollist .olrk{margin:0}
+.ollist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.ollist b{font:800 18px var(--minc)}
+.ollist small{flex:none;width:5.5em;text-align:right;font:400 11.5px var(--goth);color:var(--sub)}
+/* オンラインの持ち時間（js/online/timer.js） */
+#oltimer{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;
+  font:700 13px/1 var(--goth);padding:5px 12px;border-radius:999px;border:2px solid var(--ink);background:#fffdf7;color:var(--ink);box-shadow:0 2px 0 var(--ink);font-variant-numeric:tabular-nums}
+#oltimer.op{background:var(--paper);color:var(--ink2);border-color:var(--ink2);box-shadow:none}
+#oltimer.me.low{background:var(--verm);color:#fff;border-color:var(--ink);animation:oltpulse 1s ease-in-out infinite}
+#oltimer[hidden]{display:none}
+@keyframes oltpulse{50%{transform:translateX(-50%) scale(1.08)}}
+.olttoast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:300;max-width:88vw;
+  background:var(--ink);color:#fffdf7;font:600 13px/1.5 var(--goth);padding:8px 14px;border-radius:10px;pointer-events:none;animation:olttoast 3.5s ease forwards}
+@keyframes olttoast{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#oltimer.me.low{animation:none}}
+/* 帯の中の持ち時間（render.js の #oltm） */
+.who2 .oltm{display:block;margin-top:3px;width:max-content;font:700 12px/1 var(--goth);padding:3px 8px;border-radius:999px;border:1.5px solid var(--ink2);background:#fffdf7;color:var(--ink);font-variant-numeric:tabular-nums}
+.who2 .oltm.op{background:var(--paper);color:var(--ink2)}
+.who2 .oltm.me.low{background:var(--verm);color:#fff;border-color:var(--ink);animation:oltpulse2 1s ease-in-out infinite}
+.who2 .oltm[hidden]{display:none}
+@keyframes oltpulse2{50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.who2 .oltm.me.low{animation:none}}
