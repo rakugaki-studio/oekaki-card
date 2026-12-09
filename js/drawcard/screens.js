@@ -156,7 +156,8 @@ async function rkJudge(){
     snd('save');rkSyncDeck();rkClear();UI.screen='atelier';render();
     // あそびかた体験のとちゅう：X に投稿するか の代わりに、カードの見かた → 対戦へ（js/ui/tutorial.js）
     if(typeof TUT!=='undefined'&&TUT.on&&TUT.step==='draw'){tutAfterCard(d);return}
-    // 作ったらすぐ「投稿する？」（ユーザー指示 2026-11-23）
+    // 作ったらすぐ「投稿する？」（ユーザー指示 2026-11-23）。押したらすぐXをひらけるよう、画像を先に作っておく（share.js）
+    rkSharePrep(d);
     const p=await modal(`<div class="askpost"><h3>カードができました！</h3><div class="dbig">${cardHTML(d.id,{cls:'big'})}</div><p class="sub">Xに投稿しますか？</p></div>`,
       [[RK_XBTN,'share','xbtn'],['あとで','x']]);
     if(p==='share')await rkShareCard(d);
@@ -165,6 +166,7 @@ async function rkJudge(){
 async function rkCardMenu(id){
   const d=MY.find(x=>x.id===id);if(!d)return;
   // 名前は鑑定で決まったまま（2026-11-24 ユーザー指示で「名前を変える」はなくした）
+  rkSharePrep(d);   // 「Xに投稿」を押したらすぐXをひらけるよう、画像を先に作っておく（share.js）
   const v=await modal(`<div>${detailHTML(id,null)}</div>`,[[RK_XBTN,'share','xbtn'],['コード','code'],['消す','del','red'],['とじる','x','pri']]);
   if(v==='share')await rkShareCard(d);
   else if(v==='code')await ccShareCard(d);   // cardcode.js

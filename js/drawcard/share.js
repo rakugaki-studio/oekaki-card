@@ -304,62 +304,107 @@ function rkOpenX(url){
   try{w.opener=null;w.location.replace(url);return true}catch(e){return false}
 }
 
-/* 投稿の画面。押したその場で共有・コピーしないとブラウザに断られるので、画像は開いたときに作って、窓口にも置いておく
-   （「Xに投稿」をひらいた＝投稿するつもり、として先に置く。とじても置いた画像は残る） */
+/* 先に用意しておく（2026-12-10 ユーザー「Xに投稿を押したら自動的にXがひらくように」）
+   ブラウザは「押したその場」でないと 新しいタブ・コピー・共有画面 を許さないので、
+   「Xに投稿」のボタンを見せるとき（screens.js）に、画像を作っておき・窓口が使えるかも見ておく。
+   窓口に画像を置くのは、押したあと（投稿しない絵は送らない） */
+const RK_SHARE={ok:null,ping:null,img:{},url:{}};
+function rkSharePing(){
+  if(RK_SHARE.ok||RK_SHARE.ping)return;
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),5000);
+  RK_SHARE.ping=fetch(`${RK_SHARE_API}/ping`,{signal:ac.signal}).then(r=>r.json()).then(j=>{RK_SHARE.ok=!!(j&&j.ok)})
+    .catch(()=>{RK_SHARE.ok=false}).finally(()=>{clearTimeout(t);RK_SHARE.ping=null});
+}
+function rkSharePrep(d){
+  rkSharePing();
+  let E=RK_SHARE.img[d.id];
+  if(!E){E=RK_SHARE.img[d.id]={v:null,p:null};E.p=rkPostImage(d).then(v=>(E.v=v));E.p.catch(()=>{delete RK_SHARE.img[d.id]})}
+  return E;
+}
+
+/* 投稿の画面。押したらすぐXをひらき、この画面には画像と、どうなったかを出す */
 function rkShareCard(d){
   return new Promise(done=>{
     const el=$('#modal');
-    let text=rkPostText(d),url='';
     const xurl=t=>'https://x.com/intent/tweet?text='+encodeURIComponent(t);
+    let text=rkPostText(d),url=xurl(text);
     const mobile=rkIsMobile(),name=`お絵かきカード_${String(d.name).replace(/[\\/:*?"<>|]/g,'')}.png`;
     const canCopy=!!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem);
-    let blob=null,file=null,src='',cardURL='',closed=false,busy=false;
+    const E=rkSharePrep(d);
+    let blob=E.v?E.v.png:null,file=null,src='',closed=false,busy=true;
+    const mkFile=()=>{
+      if(file||!blob||!mobile||!navigator.canShare)return file;
+      try{const f=new File([blob],'oekaki-card.png',{type:'image/png'});if(navigator.canShare({files:[f],text}))file=f}catch(e){}
+      return file;
+    };
+    // ---- ここまでが押したその場。すぐXをひらく（または共有画面・コピー）----
+    let first;
+    if(RK_SHARE.ok){
+      // 窓口が使える：先にタブだけひらき、画像を置けたらXの投稿画面へ移す
+      const w=window.open('about:blank','_blank');
+      if(w)try{w.document.title='X';w.document.body.textContent='Xをひらいています…';w.opener=null}catch(e){}
+      first=toXCard(w);
+    }else if(mkFile())first=toShare();
+    else first=toX();
+
     el.className='show';snd('open');
     el.innerHTML=`<div class="mbox share"><h3>Xに投稿</h3>
       <div class="shpv"><span class="sub">画像を作っています…</span></div>
       <div class="shtx">${esc(text)}</div>
       <p class="shmsg" role="status"></p>
       <a class="btn shlink" target="_blank" rel="noopener noreferrer" hidden>Xの投稿画面をひらく</a>
-      <div class="mbtns"><button class="btn xbtn" data-sh="post" disabled>${RK_XBTN}</button><button class="btn" data-sh="open" disabled hidden>ほかのアプリで送る</button><button class="btn" data-sh="save" disabled>画像を保存</button><button class="btn" data-sh="close">とじる</button></div></div>`;
+      <div class="mbtns"><button class="btn xbtn" data-sh="post" disabled>もう一度ひらく</button><button class="btn" data-sh="save" disabled>画像を保存</button><button class="btn" data-sh="close">とじる</button></div></div>`;
     const q=s=>el.querySelector(s),box=q('.share'),link=q('.shlink');
     const say=s=>{if(!closed)box.querySelector('.shmsg').textContent=s};
     const setText=t=>{text=t;url=xurl(t);link.href=url;if(!closed)box.querySelector('.shtx').textContent=t};
     setText(text);
+    const opened=ok=>{link.hidden=ok;return ok?'':'下のボタンからXの投稿画面をひらけます。'};
 
-    // 画像を窓口に置けたとき：文にページのURLを入れてXをひらくだけ（画像はXがURLから出す）
-    function toXCard(){
-      const opened=rkOpenX(url);
-      link.hidden=opened;
-      say(opened?'Xの投稿画面をひらきました。投稿すると、URLのところにカードの画像が大きく出ます。'
-        :'下のボタンからXの投稿画面をひらけます。投稿すると、URLのところにカードの画像が大きく出ます。');
+    // 窓口に置いて、文にページのURLを入れる（画像はXがURLから出す）。置けなければ前のやり方
+    async function toXCard(w){
+      const v=await E.p.catch(()=>null);
+      if(!v){if(w)w.location.replace(url);return'nogo'}
+      blob=v.png;
+      let cu=RK_SHARE.url[d.id];
+      if(!cu&&v.jpg)cu=RK_SHARE.url[d.id]=await rkUploadCard(v.jpg,d);
+      if(cu){
+        setText(rkPostText(d,cu));
+        let ok=false;if(w)try{w.location.replace(url);ok=true}catch(e){}
+        say('Xの投稿画面をひらきました。投稿すると、URLのところにカードの画像が大きく出ます。'+opened(ok));
+        return'card';
+      }
+      // 置けなかった：タブは文だけでXへ。画像は保存して添付してもらう（コピーは もう許されない）
+      let ok=false;if(w)try{w.location.replace(url);ok=true}catch(e){}
+      rkSaveImage(blob,name);
+      say('画像を保存しました。Xの投稿画面で画像を添付してください。'+opened(ok));
+      return'save';
     }
-    // 置けなかったとき（前のやり方）：画像をコピーか保存して、貼り付け・添付してもらう
+    // 前のやり方：画像をコピーしてからXをひらく。コピーできなければ保存
     async function toX(){
       let copied=false;
       if(canCopy){
         try{
-          // write は押した直後に呼ぶ（Safari）。長く待つと新しいタブも開けなくなる
+          // write は押した直後に呼ぶ（Safari）。画像がまだなら、できたら入る形でわたす
           copied=await Promise.race([
-            navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>true),
+            navigator.clipboard.write([new ClipboardItem({'image/png':blob||E.p.then(v=>v.png)})]).then(()=>true),
             new Promise(r=>setTimeout(()=>r(false),2500))]);
         }catch(e){copied=false}
       }
-      if(closed)return;
-      const opened=rkOpenX(url);
-      if(!copied)rkSaveImage(blob,name);
-      link.hidden=opened;
-      const how=copied
-        ?`画像をコピーしました。Xの投稿画面に貼り付けてください（${mobile?'長押し':/Mac/.test(navigator.platform)?'⌘+V':'Ctrl+V'}）。`
-        :'画像を保存しました。Xの投稿画面で画像を添付してください。';
-      say(how+(opened?'':'下のボタンからXをひらけます。'));
+      const ok=rkOpenX(url);
+      if(!copied){const v=await E.p.catch(()=>null);if(v){blob=v.png;rkSaveImage(blob,name)}}
+      say((copied?`画像をコピーしました。Xの投稿画面に貼り付けてください（${mobile?'長押し':/Mac/.test(navigator.platform)?'⌘+V':'Ctrl+V'}）。`
+        :blob?'画像を保存しました。Xの投稿画面で画像を添付してください。':'')+opened(ok));
+      return'copy';
     }
+    // スマホ（窓口なし）：共有画面に画像ごとわたす
     async function toShare(){
-      try{await navigator.share({files:[file],text});say('共有画面に渡しました。')}
+      try{await navigator.share({files:[file],text});say('共有画面にわたしました。');return'share'}
       catch(e){
-        if(e.name==='AbortError')return;   // 共有画面をとじただけ
-        say('共有画面をひらけませんでした。「𝕏で投稿する」からも投稿できます。');
+        if(e.name==='AbortError'){say('「もう一度ひらく」で、もう一度えらべます。');return'share'}
+        say('共有画面をひらけませんでした。「もう一度ひらく」からXをひらけます。');file=null;return'share';
       }
     }
+
     el.onclick=async e=>{
       const b=e.target.closest('[data-sh]');if(!b||b.disabled)return;
       const a=b.dataset.sh;
@@ -368,33 +413,24 @@ function rkShareCard(d){
       snd('tap');
       if(a==='save'){rkSaveImage(blob,name);say('画像を保存しました。');return}
       busy=true;
-      // 置けなかったスマホは、前と同じく共有画面に画像ごと渡す
-      try{await(a==='open'&&file||!cardURL&&file?toShare():cardURL?toXCard():toX())}finally{busy=false}
+      try{
+        if(RK_SHARE.url[d.id]){const ok=rkOpenX(url);say('Xの投稿画面をひらきました。'+opened(ok))}
+        else await(file?toShare():toX());
+      }finally{busy=false}
     };
 
-    rkPostImage(d).then(async({png,jpg})=>{
+    E.p.then(v=>{
       if(closed)return;
-      blob=png;src=URL.createObjectURL(png);
+      blob=blob||v.png;src=URL.createObjectURL(v.png);
       const im=new Image();im.src=src;im.alt=`${d.name}のカード画像`;
       box.querySelector('.shpv').replaceChildren(im);
       box.querySelector('[data-sh="save"]').disabled=false;
-      say('カードの画像をのせています…');
-      cardURL=jpg?await rkUploadCard(jpg,d):'';
-      if(closed)return;
-      if(cardURL)setText(rkPostText(d,cardURL));
-      if(mobile&&navigator.canShare){
-        try{const f=new File([png],'oekaki-card.png',{type:'image/png'});if(navigator.canShare({files:[f],text}))file=f}catch(e){}
-      }
-      box.querySelectorAll('[data-sh]').forEach(x=>{x.disabled=false});
-      box.querySelector('[data-sh="open"]').hidden=!(file&&cardURL);
-      say(cardURL?'「𝕏で投稿する」を押すとXがひらきます。カードの画像は、文の中のURLから表示されます。'
-        :file?'「𝕏で投稿する」を押して、共有先からXをえらんでください。'
-        :canCopy?'「𝕏で投稿する」を押すと画像がコピーされ、Xがひらきます。投稿画面で貼り付けてください。'
-        :'「𝕏で投稿する」を押すと画像が保存され、Xがひらきます。投稿画面で画像を添付してください。');
+      if(!box.querySelector('.shmsg').textContent&&RK_SHARE.ok)say('カードの画像をのせています…');
     }).catch(e=>{
       console.error(e);if(closed)return;
       box.querySelector('.shpv').textContent='画像を作れませんでした';
       link.hidden=false;say('文だけなら、下のボタンから投稿できます。');
     });
+    first.finally(()=>{busy=false;if(!closed&&blob)box.querySelector('[data-sh="post"]').disabled=false});
   });
 }
