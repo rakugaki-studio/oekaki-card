@@ -23,23 +23,43 @@ function rkName(lb,el,tr,r,cost){
 }
 // 共鳴効果・必殺技の強さを ATK+HP の点にしたもの。21体ぜんぶに同じものをつけたデッキで基本デッキ3つと900戦ずつして、
 // ATK+HP が1多いデッキとの勝率の差からはかった（2026-11-23。ここにない＝0点）。この分だけ ATK+HP を減らす
+// 必殺技（flare〜bloom）は 2026-12-01 に今のゲージではかり直した値（下の RK_PT2 の必殺技と同じやり方）
 const RK_PT={atk1:.6,drAdj:.8,drSelf:.8,gaugeStart:.4,pierce:.3,drawOnDeath:.25,gaugeOnDeath:.2,burnOnDeath:.55,lifeOnDeath:.25,healEnd:.5,regen:.7,thorn:0,lifeStart:.15,haste:.65,
-  flare:1.15,drop:.45,starfall:1.4,gigabolt:.5,sanctuary:.1,tsunami:.65,reap:.85,aurora:.1,raikou:.5,gale:1.45,bloom:0};
+  flare:1.48,drop:.4,starfall:1.73,gigabolt:1.53,sanctuary:.53,tsunami:1.33,reap:1.47,aurora:.76,raikou:1.28,gale:1.98,bloom:.74};
 // 新しい効果（X のあるもの）は X ごとの点 {X:点}。はかっていない X は前後から直線でおぎなう
 // 2026-11-23 に同じやり方（基本デッキ3つと900戦ずつ、ATK+HP 1点＝勝率の対数オッズ0.92）ではかった値。
 // 21体ぜんぶにつけると強く出すぎる「隣の被ダメ-X」は下げ、山札切れで負けて低く出る「カードを引く」系は上げた
 const RK_PT2={
   atkX:{1:.5,2:.85,3:1.3},pierce:.3,reach:{1:.25,2:.05},rush:.5,drX:{1:.7,2:1.8},drAdjX:{1:.8,2:1.8},hpX:{1:.4,2:.75,3:1.15},cover:.5,barrier:1.6,
   killG:{1:.1,2:.2},spTax:{1:.1,2:.25},spHeal:{1:0,2:.05,3:.1},resG:{1:.3,2:.4},healAdj:{1:.35,2:.55},lifeX:{1:.15,2:.25},drawDeathX:{1:.3,2:.55},resDraw:{1:.4,2:.75},flip:.1,hush:.5,
-  hit:{1:.6,2:1,3:1.15,4:.7,5:.4,6:.4},blast:{1:1,2:.55,3:.5},shot:{1:0,2:.3,3:.2,4:.15,5:.2},cull:{2:.95,3:1.25,4:.75,5:.5,6:.25},power:{2:.45,4:.5,6:.5},
-  rallyA:{1:.1,2:.15,3:.15},rallyB:{1:.3,2:.25},seal:.65,mute:.15,stun:.05,bounce:.3,swap:.5,weak:{1:.2,2:.4,3:.3,4:.3},weakP:{1:.2,2:.2,3:.25},
-  mend:{2:.35,4:.3,6:.2},mendAll:{1:.25,2:.2,3:.1,4:.1},prism:0,revive:{2:.2,4:.4,6:.4},study:{1:.3,2:.45,3:.55},
-  clone:{2:.5,5:.7,9:.9},   // ぶんしん（X＝コスト）は 2026-11-24 の仮の値
+  // 必殺技：2026-12-01 ユーザー「かいたカードの点数を今の必殺技の強さに合わせて測りなおす」。2026-11-30 のゲージ見直しのあとに、
+  // おすすめ3デッキのモンスター全員に同じ技をつけて もとの3デッキと900戦ずつした勝率（scratchpad 02c98a7a… の calib_new.txt）から。
+  // 技なし20%・全員HP+1で40.2%なので、1点＝勝率の対数オッズ0.99。ゆれの大きい所は前後とならした
+  hit:{1:1.1,2:1.55,3:1.5,4:1.44,5:1.15},blast:{1:1.4,2:1.4,3:1.6},shot:{1:1.2,2:1.25,3:1.2,4:1.25,5:1.25},cull:{2:1.7,3:1.6,4:1.5,5:1.25},power:{2:.9,3:1.1,4:1.25,5:1.15,6:1.3},
+  rallyA:{1:.6,2:1.1,3:1.2},rallyB:{1:1.5,2:1.45},seal:1.1,mute:.25,stun:.3,bounce:1.55,swap:.9,weak:{1:.35,2:.75,3:.8,4:.7},weakP:{1:.25,2:.75,3:.95},
+  mend:{2:.45,4:.47,6:.45},mendAll:{1:.3,2:.45,3:.5,4:.55},prism:.2,revive:{2:.8,3:.9,4:.95,6:.8},study:{1:.1,2:.3,3:.35},
+  clone:1.1,
   // 2026-11-24 ほかのカードゲームを参考に足したもの。同じやり方（モンスターぜんぶにつけて基本デッキ3つと900戦、トゲ＝0点が基準、
   // 必殺技は技なしが基準）で測った値。せんせい（反撃なし）はとても強い（2.4点）ので、お絵かきではコスト3以上だけ（moves2.js）
   first:2.3,drain:{1:.3,2:.35,3:.4},rallyAdj:{1:.8,2:1.5},shroud:.9,counterUp:{1:.05,2:.2},pinch:{1:.1,2:.25,3:.35},energyStart:.2,mimic:.4,eggDeath:.75,
-  eggSp:.35,guardSeal:.15,
-  destroy:1.4};   // はかい（ゲージ6）：技なし18.7%→45.4%（同じやり方で測定）
+  eggSp:.4,guardSeal:.05,
+  destroy:1.45};
+// 2026-12-01 より前の必殺技の点。ストーリーのカード（story.js）は、強さを測って決めたときのまま この点で作る
+const RK_PT_SPOLD={hit:{1:.6,2:1,3:1.15,4:.7,5:.4,6:.4},blast:{1:1,2:.55,3:.5},shot:{1:0,2:.3,3:.2,4:.15,5:.2},cull:{2:.95,3:1.25,4:.75,5:.5,6:.25},power:{2:.45,4:.5,6:.5},
+  rallyA:{1:.1,2:.15,3:.15},rallyB:{1:.3,2:.25},seal:.65,mute:.15,stun:.05,bounce:.3,swap:.5,weak:{1:.2,2:.4,3:.3,4:.3},weakP:{1:.2,2:.2,3:.25},
+  mend:{2:.35,4:.3,6:.2},mendAll:{1:.25,2:.2,3:.1,4:.1},prism:0,revive:{2:.2,4:.4,6:.4},study:{1:.3,2:.45,3:.55},clone:{2:.5,5:.7,9:.9},eggSp:.35,guardSeal:.15,destroy:1.4,
+  flare:1.15,drop:.45,starfall:1.4,gigabolt:.5,sanctuary:.1,tsunami:.65,reap:.85,aurora:.1,raikou:.5,gale:1.45,bloom:0};
+function rkPtOfOld(id,x){const t=RK_PT_SPOLD[id];if(t==null)return rkPtOf(id,x);if(typeof t==='number')return t;const keep=RK_PT2[id];RK_PT2[id]=t;try{return rkPtOf(id,x)}finally{RK_PT2[id]=keep}}
+// かいたカードの ATK+HP の合計（2026-12-01）。
+// RK_DRAW_V：おすすめ3デッキのモンスターの「ATK+HP＋共鳴効果と必殺技の点」をコストごとに平均したもの（コスト6・8・9は前後から）。
+// RK_DRAW_K：かいたカードは印がバラバラで、となりと共鳴しにくい（場で共鳴している割合 おすすめデッキ約70%・かいたデッキ約47%）ぶんのおまけ。
+//   Quick, Draw! とおまかせの絵から作ったカードで測ると、お絵かきデッキの勝率（基本3デッキと、同じ強さなら約53%）は
+//   いま（DRAW_STAT・前の点）15.6% → この表で K=0 25.5%・K=1 40.8%・K=1.5 49.4%（3枚だけでも49.1%）・K=2 63.1%。
+//   ただし印がそろったデッキは強く出る（全部そろえると K=2 で89%）
+const RK_DRAW_V=[0,2,5.2,7.1,8.9,10.75,12.75,14.5,16.5,18.5],RK_DRAW_K=1.5;
+// 点 pts（能力・必殺技の点の合計）と運 rv（0〜1）から ATK+HP の合計
+function rkDrawB(cost,pts,rv){return Math.max(2,Math.floor(RK_DRAW_V[Math.min(cost,RK_DRAW_V.length-1)]+RK_DRAW_K-pts+rv))}
+function rkCardPts(d){return(d.res?rkPtOf(d.res,d.rx):0)+(d.sp?rkPtOf(d.sp,d.spx):0)+(d.res2?rkPtOf(d.res2,d.rx2):0)+(d.sp2?rkPtOf(d.sp2,d.spx2):0)+(d.res2||d.sp2?RK_TWO_TAX:0)}
 // ATK と HP の分け方（rkMakeCard）：k＝形の差を広げる倍率、j＝絵ごとのゆれの幅、lo/hi＝ATK の割合の下限・上限（2026-11-30）
 const RK_ATKSPLIT={k:2.2,j:.3,lo:.15,hi:.85};
 function rkPtOf(id,x){
@@ -96,7 +116,8 @@ function rkMakeCard(f,rec){
   const m2=rkMoves2nd(w,cost,rkRng(f.hash^0x7f4a7c15),sc,Ls,Rs,mv);
   // ATK/HP: コストごとの合計から、能力と必殺技の強さの点を引く（2つ目もふくむ。はしたは運で切り上げ・切り捨て）。それを形と性質でATK寄りかHP寄りかに分ける
   // 2つ持つときは、えらべる・組み合わせのぶん RK_TWO_TAX を追加で引く（2026-11-24 測定：点を引くだけだと2つ持ちのデッキが+3%）
-  const B=Math.max(2,Math.floor(DRAW_STAT[cost]+DRAW_STAT_K-rkPtOf(res,mv.rx)-(sp?rkPtOf(sp,mv.spx):0)-(m2.res2?rkPtOf(m2.res2,m2.rx2):0)-(m2.sp2?rkPtOf(m2.sp2,m2.spx2):0)-(m2.res2||m2.sp2?RK_TWO_TAX:0)+r()));
+  // 2026-12-01：基準は DRAW_STAT から RK_DRAW_V＋RK_DRAW_K に（上の説明）
+  const B=rkDrawB(cost,rkCardPts({res,rx:mv.rx,sp,spx:mv.spx,res2:m2.res2,rx2:m2.rx2,sp2:m2.sp2,spx2:m2.spx2}),r());
   const ln=rkLean(w)*(lb?1:.6);
   const wa=1+1.6*sc.spiky+1.0*sc.fast+.4*sc.colorful+Math.max(0,ln)*.7;
   const wh=1+1.2*sc.round+1.2*sc.solid+.8*sc.big+Math.max(0,-ln)*.7;
@@ -111,7 +132,7 @@ function rkMakeCard(f,rec){
   const pre='';
   const why=[`ATK/HP：トゲ${Math.round(sc.spiky*100)}・いきおい${Math.round(sc.fast*100)} と まるみ${Math.round(sc.round*100)}・ぬり${Math.round(sc.solid*100)} で分けた`,
     `コスト：線${f.nS}本・${f.sec}秒・${f.colors.length}色${lb&&lb.rare?'・めずらしい絵':''}`,`性質：${w.tags.join('・')}${w.type!=='known'?`（オリジナル：${w.orig}${w.hl?'・'+w.hl.ja+'ににている':''}）`:''}`];
-  return{type:'m',id:'u'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:pre+fullName,pre,sn,nb,nv:4,stv:2,cost,el,atk,hp,L:Ls,R:Rs,res,rx:mv.rx,sp:sp||undefined,spx:sp?mv.spx:undefined,spg:sp?mv.spg:undefined,spn:mv.spn,resn:mv.resn,
+  return{type:'m',id:'u'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:pre+fullName,pre,sn,nb,nv:4,stv:3,cost,el,atk,hp,L:Ls,R:Rs,res,rx:mv.rx,sp:sp||undefined,spx:sp?mv.spx:undefined,spg:sp?mv.spg:undefined,spn:mv.spn,resn:mv.resn,
     kind:rkKind(w,el),prof:rkProfile(w,el,res,rkRng(f.hash^0x51ed27)),seen:lb?lb.ja:'',conf:Math.round(conf*100),why,my:true,...m2};
 }
 function rkArtURL(bb){

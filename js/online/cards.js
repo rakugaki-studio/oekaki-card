@@ -3,7 +3,7 @@
    オンライン対戦：道具と、やりとりするカード
    相手から届いたものは信用しない。カードはここで1項目ずつ確かめ、ゲームで使う形に作り直す
    ========================================================= */
-const OL_VER=23;                 // 通信の版。ルール・カードの数字・通信の形を変えたら上げる（ちがう版どうしは対戦できない）
+const OL_VER=24;                 // 通信の版。ルール・カードの数字・通信の形を変えたら上げる（ちがう版どうしは対戦できない）
 const OL_ENC=new TextEncoder(),OL_DEC=new TextDecoder();
 const olHas=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const olInt=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
@@ -41,7 +41,8 @@ const olSha=(()=>{
 
 /* ---- カードを送る形にする・受け取った形からもどす ---- */
 const OL_BASE=new Set(Object.keys(CARDS).filter(id=>!CARDS[id].my));   // はじめからあるカード（この時点ではお絵かきカードはまだ入っていない）
-const OL_TOTAL=DRAW_STAT_MAX.map((v,c)=>Math.max(v,Math.round([0,3,5,6.5,8,9.5,12,14,16,18][c])));   // コストごとの ATK+HP の上限（rkMakeCard と同じ。前の版で作ったカードも通す）
+// コストごとの ATK+HP の上限（rkMakeCard と同じ。前の版で作ったカードも通す）。2026-12-01 から かいたカードは RK_DRAW_V＋RK_DRAW_K（makecard.js）
+const OL_TOTAL=DRAW_STAT_MAX.map((v,c)=>Math.max(v,Math.round([0,3,5,6.5,8,9.5,12,14,16,18][c]),c?Math.ceil(RK_DRAW_V[Math.min(c,RK_DRAW_V.length-1)]+RK_DRAW_K):0));
 const OL_IMG_MAX=200000;
 function olPack(id){
   const d=CARDS[id];if(!d)return null;

@@ -3,8 +3,19 @@
 const MYKEY='tr_mycards';
 let MY=[];const rkArt={};let rkCss=null;
 function rkCssSync(){if(!rkCss){rkCss=document.createElement('style');document.head.appendChild(rkCss)}rkCss.textContent=Object.entries(rkArt).map(([id,u])=>`.a-${id}{background-image:url("${u}")}`).join('\n')}
-// cost1Fix：コードで読みこんだ前の版のコスト1も ATK1・HP1
-function rkRegister(d){cost1Fix(d);d.rs=resShort(d);CARDS[d.id]=d;rkArt[d.id]=d.img}
+// cost1Fix：コードで読みこんだ前の版のコスト1も ATK1・HP1。rkRestat：前の基準で作ったモンスターは今の基準の ATK+HP に
+function rkRegister(d){cost1Fix(d);rkRestat(d);d.rs=resShort(d);CARDS[d.id]=d;rkArt[d.id]=d.img}
+// 2026-12-01 かいたカードの ATK+HP の基準を DRAW_STAT から RK_DRAW_V＋RK_DRAW_K に変えた（makecard.js）。前に作ったカードも同じ基準で作りなおす。
+// ATK の割合はそのまま、はしたの運はカードごとに決まった乱数。元の数字は st2 に残す。stv:3 は今の基準のカード。変えたら true
+function rkRestat(d){
+  if(!d||d.type==='t'||(d.stv||0)>=3)return false;
+  if(d.cost>1){
+    const B=rkDrawB(d.cost,rkCardPts(d),rkRng(rkHash(d.id)+17)()),ra=d.atk/Math.max(1,d.atk+d.hp);
+    if(!d.st2)d.st2=[d.atk,d.hp];
+    const a=Math.max(1,Math.min(B-1,Math.round(B*ra)));d.atk=a;d.hp=B-a;
+  }
+  d.stv=3;return true;
+}
 function rkUnregister(id){delete CARDS[id];delete rkArt[id]}
 function rkSave(){try{localStorage.setItem(MYKEY,JSON.stringify(MY));return true}catch(e){return false}}
 function rkLoad(){
@@ -41,6 +52,8 @@ function rkLoad(){
     if(d.sp&&SPX[d.sp]&&d.spx!=null){const g=SPX[d.sp].g(d.spx);if(d.spg!==g){d.spg=g;fixed=true}}
     if(d.sp2&&SPX[d.sp2]&&d.spx2!=null){const g=SPX[d.sp2].g(d.spx2);if(d.spg2!==g){d.spg2=g;fixed=true}}
   }
+  // 2026-12-01 かいたカードの ATK+HP の基準を新しくした（rkRestat）
+  for(const d of MY)if(rkRestat(d))fixed=true;
   // タクティクスの強さの段を変えたとき：前の段の [数, コスト] なら同じ段の今の数字に。効果の文はいつも今の文に
   for(const d of MY)if(d.type==='t'&&RK_TK[d.tk]){
     const T=RK_TK[d.tk],olds=RK_TK_OLDLV[d.tk]||[];
@@ -57,22 +70,23 @@ const RK_FILL=[[],['pikke','goron','puchiru','kolopo'],['pirika','imp','moris','
 function rkSyncDeck(){
   DECKS.length=3;
   // モンスターは新しい10種類（ふつうは2枚、コスト1と5以上は1枚）、タクティクスは新しい4種類×2枚（9枚まで）。
-  // 足りない分は基本カードで、コストの並び RK_CURVE にいちばん足りないところから埋める（重いカードや軽いカードばかりにならないように）
+  // 足りない分は、下の おすすめデッキ をもとにして埋める（RK_CURVE・RK_FILL は 2026-12-01 まで使っていた前のやり方）
   const rev=MY.slice().reverse(),use=rev.filter(d=>d.type!=='t').slice(0,10),tuse=rev.filter(d=>d.type==='t').slice(0,4);
   if(!use.length&&!tuse.length){deSync();return}
-  const list={},have=[0,0,0,0,0,0,0];const bk=c=>Math.min(c,6);
-  for(const d of use){const n=d.cost<=1||d.cost>=5?1:2;list[d.id]=n;have[bk(d.cost)]+=n}
-  let m=have.reduce((a,b)=>a+b,0);
-  for(;m<21;m++){
-    let b=1,bv=-1e9;for(let c=1;c<=6;c++){const v=RK_CURVE[c]-have[c];if(v>bv){bv=v;b=c}}
-    const ids=RK_FILL[b].filter(id=>(list[id]||0)<3),id=ids.find(x=>!list[x])||ids[0];
-    list[id]=(list[id]||0)+1;have[b]++;
-  }
-  let t=0;for(const d of tuse){const n=Math.min(2,9-t);if(n>0){list[d.id]=n;t+=n}}
-  for(const[id,n]of[['potion',2],['idea',2],['fireball',2],['spring',1],['rally',1],['soulcharge',1]]){const k=Math.min(n,9-t);if(k>0){list[id]=(list[id]||0)+k;t+=k}}
+  // 2026-12-01：足りない分は、かいたカードの属性・印にいちばん近い おすすめデッキ（3つ）をもとにして、かいたカードと コストの近いカードを入れかえる
+  // （前は RK_CURVE・RK_FILL のばらばらの基本カードで埋めていて、かいたカード0枚でも基本デッキに41.8%しか勝てなかった。おすすめデッキは印がそろっている）
+  const list={},sw={},elc={};
+  for(const d of use){const n=d.cost<=1||d.cost>=5?1:2;list[d.id]=n;elc[d.el]=(elc[d.el]||0)+n;for(const s of[d.L,d.R])sw[s]=(sw[s]||0)+n}
+  const score=D=>{let s=0;for(const e of D.els)s+=elc[e]||0;for(const id in D.list){const c=CARDS[id];if(c&&c.type==='m')s+=((sw[c.L]||0)+(sw[c.R]||0))*D.list[id]/84}return s};
+  const base=DECKS.slice(0,3).reduce((b,D)=>score(D)>score(b)?D:b,DECKS[0]);
+  const mons=[],tacs=[];for(const id in base.list)for(let k=0;k<base.list[id];k++)(CARDS[id].type==='m'?mons:tacs).push(id);
+  const take=(arr,cost)=>{let bj=-1,bd=1e9;for(let j=0;j<arr.length;j++){const d=Math.abs(CARDS[arr[j]].cost-cost);if(d<bd){bd=d;bj=j}}if(bj>=0)arr.splice(bj,1)};
+  for(const d of use)for(let k=0;k<list[d.id];k++)take(mons,d.cost);
+  let t=0;for(const d of tuse){const n=Math.min(2,9-t);if(n>0){list[d.id]=n;t+=n;for(let k=0;k<n;k++)take(tacs,d.cost)}}
+  for(const id of mons.concat(tacs))list[id]=(list[id]||0)+1;
   const cnt={};for(const d of use)cnt[d.el]=(cnt[d.el]||0)+1;
   const els=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3);
-  DECKS.push({name:'お絵かきデッキ',els:els.length?els:['light'],desc:`自分でかいた${[use.length?`モンスター${use.length}種類`:'',tuse.length?`タクティクス${tuse.length}種類`:''].filter(Boolean).join('・')}と、足りない分の基本カード`,list,my:true});
+  DECKS.push({name:'お絵かきデッキ',els:els.length?els:['light'],desc:`自分でかいた${[use.length?`モンスター${use.length}種類`:'',tuse.length?`タクティクス${tuse.length}種類`:''].filter(Boolean).join('・')}と、「${base.name}」のカード`,list,my:true});
   deSync();
 }
 

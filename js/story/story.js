@@ -123,7 +123,7 @@ const STORY_CARDS={
   st_world:{type:'t',name:'まっしろのせかい',cost:7,t:'none',x:'場のモンスターを（自分のもふくめて）ぜんぶ破壊する',trump:1,art:{obj:'egg',tk:'fluffy',fx:['rays','ring']}}
 };
 (function storyCardsInit(){
-  const pt=d=>{let s=0;for(const[k,x]of[[d.res,d.rx],[d.res2,d.rx2],[d.sp,d.spx],[d.sp2,d.spx2]])if(k)s+=STORY_PT[k]!=null?STORY_PT[k]:rkPtOf(k,x);return s+(d.res2||d.sp2?RK_TWO_TAX:0)};
+  const pt=d=>{let s=0;for(const[k,x]of[[d.res,d.rx],[d.res2,d.rx2],[d.sp,d.spx],[d.sp2,d.spx2]])if(k)s+=STORY_PT[k]!=null?STORY_PT[k]:rkPtOfOld(k,x);return s+(d.res2||d.sp2?RK_TWO_TAX:0)};
   for(const[id,c0]of Object.entries(STORY_CARDS)){
     const{art,lean,bonus,...c}=c0;let d;
     if(c.type==='t'){

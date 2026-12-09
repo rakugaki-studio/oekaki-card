@@ -1,15 +1,16 @@
 'use strict';
 /* ---- BGM（2026-12-01 ユーザー「追加した音源ファイルをbgmとして追加して」）----
    曲は bgm/ の mp3（AI3 フォルダの メインメニューｂｇｍ・お絵かき中bgm・バトルbgm1・バトルbgm２ をコピーして名前を変えたもの）。
-   タイトル・デッキ・ストーリーなどのメニュー＝menu、絵をかく画面＝draw、対戦＝battle1 と battle2 を対戦ごとに交互。
+   タイトル・デッキ・ストーリーなどのメニュー＝menu、絵をかく画面＝なし、対戦＝battle1 と battle2 を対戦ごとに交互。
    ・「音：OFF」（soundOn）・「音の設定」の BGM 0 で止まる。別のタブにしているあいだも止める
    ・ブラウザは、さわるまで音を出させないので、はじめてさわったときに鳴らしはじめる
    ・音量：iPhone は audio の volume が効かないので、Web Audio のゲインで小さくする。
      ただし file:// で開いたときは Web Audio に通すと無音になる（ブラウザの決まり）ので volume を使う
    ・2026-12-01 ユーザー「カードを作るでBGMが流れ始めるのが少し遅い」：前は 1つの audio で、前の曲を消しきってから次の曲を読みこんで
-     ゆっくり大きくしていた（1.5秒ほど）。→ 曲ごとに audio を作って はじめに読みこんでおき、前の曲を小さくしながら 次の曲をすぐ鳴らす */
-const BGM_SRC={menu:'bgm/menu.mp3',draw:'bgm/draw.mp3',battle1:'bgm/battle1.mp3',battle2:'bgm/battle2.mp3'};
-const BGM_VOL={menu:.3,draw:.24,battle1:.28,battle2:.28};   // 効果音のじゃまをしない大きさ
+     ゆっくり大きくしていた（1.5秒ほど）。→ 曲ごとに audio を作って はじめに読みこんでおき、前の曲を小さくしながら 次の曲をすぐ鳴らす
+   ・2026-12-09 ユーザー「お絵かき中のbgmを削除して」：絵をかく画面（draw）は BGM なし（前の曲を小さくして止める） */
+const BGM_SRC={menu:'bgm/menu.mp3',battle1:'bgm/battle1.mp3',battle2:'bgm/battle2.mp3'};
+const BGM_VOL={menu:.3,battle1:.28,battle2:.28};   // 効果音のじゃまをしない大きさ
 const BGM_IN=300,BGM_OUT=400;   // 大きくする・小さくする時間（ミリ秒）
 const BGM={tr:null,cur:null,ok:false,bi:Math.random()<.5?1:0,wasGame:false};
 // 曲ごとの audio（はじめてさわったときに4つ作って読みこむ）
@@ -41,7 +42,7 @@ function bgmWant(){
   if(g&&!BGM.wasGame)BGM.bi^=1;   // 対戦の画面に入るたびに、バトルの曲を交互に
   BGM.wasGame=g;
   if(!soundOn||!BGM.ok||document.hidden||!(SND_VOL.bgm>0))return null;
-  return g?(BGM.bi?'battle2':'battle1'):UI.screen==='draw'?'draw':'menu';
+  return g?(BGM.bi?'battle2':'battle1'):UI.screen==='draw'?null:'menu';
 }
 function bgmSync(){
   const key=bgmWant();if(key===BGM.cur)return;
