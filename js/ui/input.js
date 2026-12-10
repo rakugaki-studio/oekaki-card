@@ -128,6 +128,7 @@ const ACT={
   dsmooth(){rk.sm=(rk.sm+1)%3;rkToolsUI()},
   dzin(){rkZoomBtn(1.5)},dzout(){rkZoomBtn(1/1.5)},dzreset(){rkZoomBtn(0)},
   drandom(){rkRandomDraw()},
+  dphoto(){rkPhotoPick()},   // 画像からかく（photo.js、1日3回）
   sound(){sndSettings()},   // 2026-12-01 BGM・効果音の大きさを変えられる「音の設定」に（sound.js）
   dsnap(){rk.snap=!rk.snap;snd('tap');rkToolsUI()},
   dmirror(){rk.mirror=!rk.mirror;snd(rk.mirror?'magic':'tap');rkPaint();rkToolsUI()},

@@ -380,6 +380,7 @@ function rkToolsUI(){
   document.querySelectorAll('[data-act="dtool"]').forEach(b=>b.classList.toggle('on',b.dataset.t===rk.tool));
   if(rk.pad)rk.pad.style.cursor=rk.tool==='hand'?'grab':rk.tool==='pick'?'copy':'crosshair';
   const rb=$('[data-act="drandom"]');if(rb)rb.disabled=rk.busy;
+  const ph=$('[data-act="dphoto"]');if(ph&&typeof rkPhLeft==='function'){const n=rkPhLeft();ph.disabled=rk.busy;ph.textContent='画像からかく（あと'+n+'回）';ph.classList.toggle('dim',n<=0)}   // photo.js
   document.querySelectorAll('[data-act="dsize"]').forEach(b=>b.classList.toggle('on',RK_SIZES[+b.dataset.i]===rk.w));
   const u=$('[data-act="dundo"]');if(u)u.disabled=!rk.actions.length;
   const rd=$('[data-act="dredo"]');if(rd)rd.disabled=!rk.redo.length;

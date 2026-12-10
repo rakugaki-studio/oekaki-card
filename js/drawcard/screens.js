@@ -67,7 +67,7 @@ function drawHTML(){
       <!-- せってい（ふだんはしまっておく） -->
       <div class="dset" id="dset" hidden>
         <div class="drow2"><button class="btn chip" data-act="dmirror" title="かいた線が左右にうつる">左右対称</button><button class="btn chip" data-act="dsmooth">手ぶれ補正 ふつう</button><button class="btn chip" data-act="dsnap" title="線のさいごで指を止めると、まる・まっすぐにととのえる">ととのえ</button></div>
-        <div class="drow2"><button class="btn ghost" data-act="dtpl">おてほん</button><button class="btn ghost" data-act="dtploff" hidden>下絵を消す</button><button class="btn ghost" data-act="drandom" title="ランダムな絵をかく">おまかせでかく</button><button class="btn ghost" data-act="dclear">ぜんぶ消す</button></div>
+        <div class="drow2"><button class="btn ghost" data-act="dtpl">おてほん</button><button class="btn ghost" data-act="dtploff" hidden>下絵を消す</button><button class="btn ghost" data-act="drandom" title="ランダムな絵をかく">おまかせでかく</button><button class="btn ghost" data-act="dphoto" title="えらんだ画像を絵にしてかく（1日3回まで）">画像からかく</button><button class="btn ghost" data-act="dclear">ぜんぶ消す</button></div>
       </div>
       <button class="btn pri judgeb" data-act="judge">鑑定する</button>
     </div>
