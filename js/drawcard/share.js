@@ -332,6 +332,13 @@ function rkShareCard(d){
     const canCopy=!!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem);
     const E=rkSharePrep(d);
     let blob=E.v?E.v.png:null,file=null,src='',closed=false,busy=true;
+    // Xの投稿画面（または共有画面）をひらけたか。ひらけたら「画像からかく」の回数をふやす（photo.js rkPhBonus、2026-12-11）
+    let went=false;
+    const gotBonus=()=>{
+      if(!went||closed||typeof rkPhBonus!=='function'||!rkPhBonus())return;
+      const p=el.querySelector('.shbonus');if(p){p.textContent=`「画像からかく」が きょう あと${RK_PH_BONUS}回 使えるようになりました！`;p.hidden=false}
+      snd('reveal');
+    };
     const mkFile=()=>{
       if(file||!blob||!mobile||!navigator.canShare)return file;
       try{const f=new File([blob],'oekaki-card.png',{type:'image/png'});if(navigator.canShare({files:[f],text}))file=f}catch(e){}
@@ -342,7 +349,7 @@ function rkShareCard(d){
     if(RK_SHARE.ok){
       // 窓口が使える：先にタブだけひらき、画像を置けたらXの投稿画面へ移す
       const w=window.open('about:blank','_blank');
-      if(w)try{w.document.title='X';w.document.body.textContent='Xをひらいています…';w.opener=null}catch(e){}
+      if(w){went=true;try{w.document.title='X';w.document.body.textContent='Xをひらいています…';w.opener=null}catch(e){}}
       first=toXCard(w);
     }else if(mkFile())first=toShare();
     else first=toX();
@@ -352,12 +359,14 @@ function rkShareCard(d){
       <div class="shpv"><span class="sub">画像を作っています…</span></div>
       <div class="shtx">${esc(text)}</div>
       <p class="shmsg" role="status"></p>
+      <p class="shbonus" role="status" hidden></p>
       <a class="btn shlink" target="_blank" rel="noopener noreferrer" hidden>Xの投稿画面をひらく</a>
       <div class="mbtns"><button class="btn xbtn" data-sh="post" disabled>もう一度ひらく</button><button class="btn" data-sh="save" disabled>画像を保存</button><button class="btn" data-sh="close">とじる</button></div></div>`;
     const q=s=>el.querySelector(s),box=q('.share'),link=q('.shlink');
     const say=s=>{if(!closed)box.querySelector('.shmsg').textContent=s};
     const setText=t=>{text=t;url=xurl(t);link.href=url;if(!closed)box.querySelector('.shtx').textContent=t};
     setText(text);
+    link.addEventListener('click',()=>{went=true;gotBonus()});
     const opened=ok=>{link.hidden=ok;return ok?'':'下のボタンからXの投稿画面をひらけます。'};
 
     // 窓口に置いて、文にページのURLを入れる（画像はXがURLから出す）。置けなければ前のやり方
@@ -390,7 +399,7 @@ function rkShareCard(d){
             new Promise(r=>setTimeout(()=>r(false),2500))]);
         }catch(e){copied=false}
       }
-      const ok=rkOpenX(url);
+      const ok=rkOpenX(url);if(ok)went=true;
       if(!copied){const v=await E.p.catch(()=>null);if(v){blob=v.png;rkSaveImage(blob,name)}}
       say((copied?`画像をコピーしました。Xの投稿画面に貼り付けてください（${mobile?'長押し':/Mac/.test(navigator.platform)?'⌘+V':'Ctrl+V'}）。`
         :blob?'画像を保存しました。Xの投稿画面で画像を添付してください。':'')+opened(ok));
@@ -398,7 +407,7 @@ function rkShareCard(d){
     }
     // スマホ（窓口なし）：共有画面に画像ごとわたす
     async function toShare(){
-      try{await navigator.share({files:[file],text});say('共有画面にわたしました。');return'share'}
+      try{await navigator.share({files:[file],text});went=true;say('共有画面にわたしました。');return'share'}
       catch(e){
         if(e.name==='AbortError'){say('「もう一度ひらく」で、もう一度えらべます。');return'share'}
         say('共有画面をひらけませんでした。「もう一度ひらく」からXをひらけます。');file=null;return'share';
@@ -414,9 +423,9 @@ function rkShareCard(d){
       if(a==='save'){rkSaveImage(blob,name);say('画像を保存しました。');return}
       busy=true;
       try{
-        if(RK_SHARE.url[d.id]){const ok=rkOpenX(url);say('Xの投稿画面をひらきました。'+opened(ok))}
+        if(RK_SHARE.url[d.id]){const ok=rkOpenX(url);if(ok)went=true;say('Xの投稿画面をひらきました。'+opened(ok))}
         else await(file?toShare():toX());
-      }finally{busy=false}
+      }finally{busy=false;gotBonus()}
     };
 
     E.p.then(v=>{
@@ -431,6 +440,6 @@ function rkShareCard(d){
       box.querySelector('.shpv').textContent='画像を作れませんでした';
       link.hidden=false;say('文だけなら、下のボタンから投稿できます。');
     });
-    first.finally(()=>{busy=false;if(!closed&&blob)box.querySelector('[data-sh="post"]').disabled=false});
+    first.finally(()=>{busy=false;gotBonus();if(!closed&&blob)box.querySelector('[data-sh="post"]').disabled=false});
   });
 }

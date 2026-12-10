@@ -41,7 +41,7 @@ function drawHTML(){
     </div>
     <div class="dtools">
       <!-- 2026-12-10 ユーザー「おまかせでかく・画像からかくを もっとわかりやすい場所に」→ せってい の中から、道具の上に出した -->
-      <div class="dquick"><button class="btn" data-act="drandom" title="ランダムな絵をかく">${RK_TICON.wand}<span>おまかせでかく</span></button><button class="btn" data-act="dphoto" title="えらんだ画像を絵にしてかく（カードにできるのは1日${typeof RK_PH_MAX!=='undefined'?RK_PH_MAX:3}回まで）">${RK_TICON.photo}<span>画像からかく</span><small></small></button></div>
+      <div class="dquick"><button class="btn" data-act="drandom" title="ランダムな絵をかく">${RK_TICON.wand}<span>おまかせでかく</span></button><button class="btn" data-act="dphoto" title="えらんだ画像を絵にしてかく（カードにできるのは1日${typeof RK_PH_MAX!=='undefined'?RK_PH_MAX:3}回まで。使い切ったあと、カードをXに投稿すると1日1回 +2回）">${RK_TICON.photo}<span>画像からかく</span><small></small></button></div>
       <div class="dbar" role="toolbar" aria-label="道具">
         <button class="tb curc" data-act="dpal" aria-label="いろをえらぶ"><i></i><span>いろ</span></button>
         ${tb('dtool','pen','pen','ペン')}${tb('dtool','fill','fill','ぬる','title="とじた形の中をタップしてぬる"')}${tb('dtgrp','erase','erase','けす')}${tb('dtgrp','shape','shape','図形')}
@@ -167,7 +167,7 @@ async function rkJudge(){
     if(typeof TUT!=='undefined'&&TUT.on&&TUT.step==='draw'){tutAfterCard(d);return}
     // 作ったらすぐ「投稿する？」（ユーザー指示 2026-11-23）。押したらすぐXをひらけるよう、画像を先に作っておく（share.js）
     rkSharePrep(d);
-    const p=await modal(`<div class="askpost"><h3>カードができました！</h3><div class="dbig">${cardHTML(d.id,{cls:'big'})}</div><p class="sub">Xに投稿しますか？</p></div>`,
+    const p=await modal(`<div class="askpost"><h3>カードができました！</h3><div class="dbig">${cardHTML(d.id,{cls:'big'})}</div><p class="sub">Xに投稿しますか？${typeof rkPhCanBonus==='function'&&rkPhCanBonus()?`<br>投稿すると「画像からかく」が きょう あと${RK_PH_BONUS}回 使えます。`:''}</p></div>`,
       [[RK_XBTN,'share','xbtn'],['あとで','x']]);
     if(p==='share')await rkShareCard(d);
   }else{rkUnregister(d.id);rkCssSync()}

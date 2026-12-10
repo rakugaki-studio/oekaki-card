@@ -13,24 +13,36 @@
    ・同じとき「もっと解像度高くして」「若干デフォルメにして」→ RK_PH_N=448（紙 512 の中の 464 とほぼ同じ）。
      デフォルメ：たて長の主役（立っているキャラ）は頭のあたりを約1.18倍にふくらませる。それ以外はまん中を少しだけ。
      形のかどを少し丸め（チャイキン1回）、色を少しあざやかに、まわりの線を太めに */
-const RK_PH_MAX=3,RK_PH_KEY='tr_photo',RK_PH_N=448,RK_PH_K=16;
+/* ・2026-12-11 ユーザー「3回を使い終わった後、1日1回 かいたカードをXに投稿したら 回数が2回増える」→
+     tr_photo に b（きょう ふえた回数）を足した。3回ぜんぶ使ったあとに「Xに投稿」でXをひらいたら（share.js rkShareCard）rkPhBonus で +RK_PH_BONUS。
+     投稿したかどうかはXから分からないので、Xの投稿画面（または共有画面）をひらけたときに数える */
+const RK_PH_MAX=3,RK_PH_BONUS=2,RK_PH_KEY='tr_photo',RK_PH_N=448,RK_PH_K=16;
 const RK_PH_D8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];   // 右から時計まわり（y は下向き）
 const RK_PH_D4=[[1,0],[0,1],[-1,0],[0,-1]];
 function rkPhDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function rkPhUsed(){try{const o=JSON.parse(localStorage.getItem(RK_PH_KEY)||'null');return o&&o.d===rkPhDay()?(o.n|0):0}catch(e){return 0}}
-function rkPhLeft(){return Math.max(0,RK_PH_MAX-rkPhUsed())}
-function rkPhSpend(){try{localStorage.setItem(RK_PH_KEY,JSON.stringify({d:rkPhDay(),n:rkPhUsed()+1}))}catch(e){}}
+// きょうの記録 {d:日付,n:使った回数,b:Xに投稿してふえた回数}（日がかわったら空）
+function rkPhRec(){try{const o=JSON.parse(localStorage.getItem(RK_PH_KEY)||'null');return o&&o.d===rkPhDay()?{d:o.d,n:o.n|0,b:o.b|0}:{d:rkPhDay(),n:0,b:0}}catch(e){return{d:rkPhDay(),n:0,b:0}}}
+function rkPhPut(o){try{localStorage.setItem(RK_PH_KEY,JSON.stringify(o))}catch(e){}}
+function rkPhUsed(){return rkPhRec().n}
+function rkPhMax(){return RK_PH_MAX+rkPhRec().b}
+function rkPhLeft(){const o=rkPhRec();return Math.max(0,RK_PH_MAX+o.b-o.n)}
+function rkPhSpend(){const o=rkPhRec();o.n++;rkPhPut(o)}
+// Xに投稿でふやせるか：きょうの3回をぜんぶ使って、まだふやしていない
+function rkPhCanBonus(){const o=rkPhRec();return!o.b&&o.n>=RK_PH_MAX}
+// Xをひらけたとき（share.js）。ふえたら true
+function rkPhBonus(){if(!rkPhCanBonus())return false;const o=rkPhRec();o.b=RK_PH_BONUS;rkPhPut(o);if(typeof rkToolsUI==='function')try{rkToolsUI()}catch(e){}return true}
 const rkPhMsg=t=>modal('<h3>画像からかく</h3><p class="sub">'+t+'</p>',[['とじる','ok','pri']]);
-const RK_PH_OUT='きょうは もう'+RK_PH_MAX+'回 画像からかいた絵をカードにしました。あしたまた使えます。';
+const rkPhOut=()=>'きょうは もう'+rkPhMax()+'回 画像からかいた絵をカードにしました。'
+  +(rkPhCanBonus()?`<br>作ったカードを<b>Xに投稿すると、きょうは あと${RK_PH_BONUS}回</b> 使えます（1日1回）。`:'あしたまた使えます。');
 // 鑑定・スリーブにする の前：画像からかいた絵で、きょうの回数がもうないときは止める（true＝止めた）
-async function rkPhBlock(){if(!rk.photo||rkPhLeft()>0)return false;await rkPhMsg(RK_PH_OUT);return true}
+async function rkPhBlock(){if(!rk.photo||rkPhLeft()>0)return false;await rkPhMsg(rkPhOut());return true}
 // カード・スリーブを保存したとき（screens.js rkJudge・sleeve.js slMake）
 function rkPhCommit(){if(rk.photo){rkPhSpend();rk.photo=false}}
 
 // ボタン：まず画像をえらぶ（iPhone はタップのすぐあとでないと開けないので、たしかめるのは えらんだあと）
 function rkPhotoPick(){
   if(rk.busy)return;
-  if(rkPhLeft()<=0){rkPhMsg(RK_PH_OUT);return}
+  if(rkPhLeft()<=0){rkPhMsg(rkPhOut());return}
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';
   inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)rkPhotoFile(f)};
   document.body.appendChild(inp);inp.click();
