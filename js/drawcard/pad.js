@@ -188,7 +188,7 @@ function rkSelDraw(c){
   c.restore();
 }
 
-function rkClear(){rk.word='';rk.sel=null;rk.selOp=null;rk.actions=[];rk.redo=[];rk.cur=null;rk.t0=null;rk.meta=null;rk.photo=false;rkRebuild();rkToolsUI()}   // meta：おまかせでかいた絵のなかみ（random.js）／photo：画像からかいた絵（photo.js）
+function rkClear(){rk.word='';rk.sel=null;rk.selOp=null;rk.actions=[];rk.redo=[];rk.cur=null;rk.t0=null;rk.meta=null;rk.photo=false;rk.phRec=null;rkRebuild();rkToolsUI()}   // meta：おまかせでかいた絵のなかみ（random.js）／photo：画像からかいた絵、phRec：その画像が何か（photo.js）
 // 図形：押したところから今の指の位置までの箱の中に、ふつうのペンの線（点の列）として作る
 function rkShapePts(kind,a,b){
   const t0=a.t,t1=Math.max(b.t,a.t+1),pts=[];

@@ -1,4 +1,4 @@
-﻿このフォルダは「画像からかく」で、画像の中のキャラクターや物の形を見つけるために使います（js/drawcard/photo.js）。
+このフォルダは「画像からかく」で、画像の中のキャラクターや物の形を見つけ、それが何かを見るために使います（js/drawcard/photo.js）。
 画像はこの端末の中だけで調べ、どこにも送りません。
 
 ■ ONNX Runtime Web 1.20.1（ort.wasm.min.js・ort-wasm-simd-threaded.mjs・ort-wasm-simd-threaded.wasm）
@@ -21,3 +21,10 @@
   "U^2-Net: Going Deeper with Nested U-Structure for Salient Object Detection", Pattern Recognition 2020.
   Apache License 2.0  https://github.com/xuebinqin/U-2-Net  （全文：https://www.apache.org/licenses/LICENSE-2.0）
   ONNX 版の入手先：https://github.com/danielgatis/rembg （MIT License）
+
+■ TinyCLIP（tinyclip.onnx：TinyCLIP-ViT-8M-16-Text-3M-YFCC15M を ONNX・int8 にしたもの）
+  Copyright (c) Microsoft Corporation. MIT License（上の ONNX Runtime と同じ文面）
+  Kan Wu ほか "TinyCLIP: CLIP Distillation via Affinity Mimicking and Weight Inheritance", ICCV 2023.
+  https://github.com/microsoft/Cream/tree/main/TinyCLIP
+  ONNX 版の入手先：https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M
+  clip_labels.bin は、このモデルで図鑑の物の名前（js/drawcard/labels.js）から計算したものです。

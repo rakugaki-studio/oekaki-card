@@ -90,17 +90,20 @@ async function rkJudge(){
   try{
     // 2026-11-30：いくつかの物がかいてある絵は、部品に分けて主役を決める（recognize.js の rkRecognizeScene）。ほかの部品は f.extras でカードに少しまぜる
     let rec=typeof rkRecognizeScene==='function'?rkRecognizeScene():rkRecognize();rec0=rec;
+    // 2026-12-11：画像からかいた絵は、線の読みとりではなく もとの画像を見た答え（photo.js rkPhClassify）を使う。お手本・おぼえた絵・ルールも使わない
+    const phr=rk.kind==='m'&&rk.photo&&rk.phRec?await rk.phRec:null,ph=!!phr;
+    if(ph){rec=phr;rec0=phr}
     if(rec&&rec.parts&&rec.parts.length&&rk.kind==='m')f.extras=rec.parts.slice(0,2).map(x=>RK_LABELS[x.i]);
     // 「なにをかいたの？」の入力らんは 2026-11-25 ユーザー指示でなくした
     feat=rk.lastFeat||null;
     // 前におぼえた絵（teach.js）→ お手本の絵（protos.js）。2026-11-25 ユーザー「鑑定の質が落ちた」：本物の絵800まいで、読みとりの正解を
     // うわがきしていた（馬→ユニコーン・犬→ユニコーン・花→ひまわり）ので、読みとりが何の絵か分からないとき（rec.known でない）だけ使う。
     // 分かる絵は前とまったく同じ鑑定になる
-    if(rk.kind==='m'&&(!rec||!rec.known)&&typeof rkTeachFind==='function'){const th=rkTeachFind(feat);if(th&&th.hit){taught=th;wordHit=th.hit}}
-    if(!wordHit&&rk.kind==='m'&&typeof rkProtoFind==='function'){const pr=rkProtoFind(feat);if(rkProtoWins(pr,rec)){proto=pr;wordHit=pr.hit}
+    if(rk.kind==='m'&&!ph&&(!rec||!rec.known)&&typeof rkTeachFind==='function'){const th=rkTeachFind(feat);if(th&&th.hit){taught=th;wordHit=th.hit}}
+    if(!wordHit&&rk.kind==='m'&&!ph&&typeof rkProtoFind==='function'){const pr=rkProtoFind(feat);if(rkProtoWins(pr,rec)){proto=pr;wordHit=pr.hit}
       else if(typeof rkProtoHint==='function'){const ph=rkProtoHint(feat,f,rec);if(ph){proto=ph;wordHit=ph.hit}}}   // 青と緑の丸＝地球（protos.js）
     // 2026-12-01：特徴に点数をつけて決めるルール（featrules.js）。「とり」らしい絵を黒くぬった → カラス など、色やぬりで なかまの中の物に決める
-    if(!wordHit&&rk.kind==='m'&&typeof rkFeatRule==='function'){const fr=rkFeatRule(rec,f);if(fr){rule=fr;wordHit=fr.hit}}
+    if(!wordHit&&rk.kind==='m'&&!ph&&typeof rkFeatRule==='function'){const fr=rkFeatRule(rec,f);if(fr){rule=fr;wordHit=fr.hit}}
     if(wordHit&&wordHit.i!=null){const i=wordHit.i,old=rec?rec.top.filter(x=>x.i!==i).slice(0,4):[];
       rec={known:true,top:[{i,p:Math.max(.9,rec?rec.top[0].p:0)},...old],grp:RK_LABELS[i].g,gp:1}}
     else if(wordHit&&wordHit.lb){if(rk.kind!=='t')f.wordHit=wordHit;else wordHit=null}
@@ -113,13 +116,13 @@ async function rkJudge(){
     // 2026-11-30：お手本にとてもにている（0.84以上）ときは、読みとりの自信が90%未満なら「ちがうなら：」を出す（地球→クッキー のとき地球をえらべる）。
     // お手本の候補は、いちばんにている物と、それに近い（0.03以内）もう1つまで（地球と えのぐ のように にた物があるので）
     let pc=[];
-    if(rk.kind==='m'&&!wordHit&&rec0&&feat&&typeof RK_PROTO!=='undefined'){const bm=new Map();for(const p of RK_PROTO){let s=0;for(let k=0;k<feat.length;k++)s+=p.f[k]*feat[k];if(!(bm.get(p.lb)>=s))bm.set(p.lb,s)}
+    if(rk.kind==='m'&&!ph&&!wordHit&&rec0&&feat&&typeof RK_PROTO!=='undefined'){const bm=new Map();for(const p of RK_PROTO){let s=0;for(let k=0;k<feat.length;k++)s+=p.f[k]*feat[k];if(!(bm.get(p.lb)>=s))bm.set(p.lb,s)}
       pc=[...bm.entries()].filter(e=>e[1]>.7).sort((a,b)=>b[1]-a[1]);pc=pc.filter((e,j)=>j===0||(j===1&&e[1]>=pc[0][1]-.03))}
     const bs=pc.length?pc[0][1]:0;
     // ルールで決めたときは、読みとりのもとの答えを「ちがうなら：」に（もどせるように）
     if(rule&&rec0&&rec0.top[0]&&rec0.top[0].p>=.04)cands.push({hit:{i:rec0.top[0].i},ja:RK_LABELS[rec0.top[0].i].ja});
     const wh=rec0&&rec0.byPart&&rec0.whole?rec0.whole.top[0]:null;   // 部品から主役を決めたときは、絵ぜんたいの答えも候補に
-    if(rk.kind==='m'&&!wordHit&&rec0&&(!rec0.known||rec0.top[0].p<.6||(bs>=.84&&rec0.top[0].p<.9)||(wh&&wh.p>=.3))){
+    if(rk.kind==='m'&&!wordHit&&rec0&&(!rec0.known||rec0.top[0].p<(ph?.85:.6)||(bs>=.84&&rec0.top[0].p<.9)||(wh&&wh.p>=.3))){
       if(wh&&wh.p>=.3&&wh.i!==rec0.top[0].i&&!RK_BG.has(RK_LABELS[wh.i].en))cands.push({hit:{i:wh.i},ja:RK_LABELS[wh.i].ja});
       for(const x of rec0.top.slice(rec0.known?1:0))if(x.p>=.04&&cands.length<(pc.length>1?2:3)&&!cands.some(c=>c.hit.i===x.i))cands.push({hit:{i:x.i},ja:RK_LABELS[x.i].ja});
       for(const[lb]of pc)if(cands.length<4)cands.push({hit:{lb},ja:lb.ja});
