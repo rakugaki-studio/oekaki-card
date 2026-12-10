@@ -188,7 +188,7 @@ function rkSelDraw(c){
   c.restore();
 }
 
-function rkClear(){rk.word='';rk.sel=null;rk.selOp=null;rk.actions=[];rk.redo=[];rk.cur=null;rk.t0=null;rk.meta=null;rkRebuild();rkToolsUI()}   // meta：おまかせでかいた絵のなかみ（random.js）
+function rkClear(){rk.word='';rk.sel=null;rk.selOp=null;rk.actions=[];rk.redo=[];rk.cur=null;rk.t0=null;rk.meta=null;rk.photo=false;rkRebuild();rkToolsUI()}   // meta：おまかせでかいた絵のなかみ（random.js）／photo：画像からかいた絵（photo.js）
 // 図形：押したところから今の指の位置までの箱の中に、ふつうのペンの線（点の列）として作る
 function rkShapePts(kind,a,b){
   const t0=a.t,t1=Math.max(b.t,a.t+1),pts=[];
@@ -380,7 +380,7 @@ function rkToolsUI(){
   document.querySelectorAll('[data-act="dtool"]').forEach(b=>b.classList.toggle('on',b.dataset.t===rk.tool));
   if(rk.pad)rk.pad.style.cursor=rk.tool==='hand'?'grab':rk.tool==='pick'?'copy':'crosshair';
   const rb=$('[data-act="drandom"]');if(rb)rb.disabled=rk.busy;
-  const ph=$('[data-act="dphoto"]');if(ph&&typeof rkPhLeft==='function'){const n=rkPhLeft();ph.disabled=rk.busy;ph.textContent='画像からかく（あと'+n+'回）';ph.classList.toggle('dim',n<=0)}   // photo.js
+  const ph=$('[data-act="dphoto"]');if(ph&&typeof rkPhLeft==='function'){const n=rkPhLeft();ph.disabled=rk.busy;const sm=ph.querySelector('small');if(sm)sm.textContent='きょう あと'+n+'回';ph.classList.toggle('dim',n<=0)}   // photo.js
   document.querySelectorAll('[data-act="dsize"]').forEach(b=>b.classList.toggle('on',RK_SIZES[+b.dataset.i]===rk.w));
   const u=$('[data-act="dundo"]');if(u)u.disabled=!rk.actions.length;
   const rd=$('[data-act="dredo"]');if(rd)rd.disabled=!rk.redo.length;

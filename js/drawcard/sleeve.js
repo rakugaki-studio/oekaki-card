@@ -39,12 +39,14 @@ function slCut(){
 async function slMake(){
   if(rk.busy)return;
   if(!rkLive().length){await modal('<h3>まだ何もかいていません</h3><p class="sub">紙のまん中のカードの形の中が、スリーブの絵になります。</p>',[['OK','x','pri']]);return}
+  if(typeof rkPhBlock==='function'&&await rkPhBlock())return;   // 画像からかいた絵で、きょうの回数がもうない（photo.js）
   const img=slCut();
   const v=await modal(`<div class="slask"><h3>このスリーブにしますか？</h3><div class="slbig cback" style="background-image:url('${img}');background-size:cover"></div><p class="sub">対戦で、山札と、相手から見える手札の裏がこの絵になります。</p></div>`,[['スリーブにする','save','pri'],['かき直す','redo']]);
   if(v!=='save')return;
   const id='s'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
   SLV.list.push({id,img});const old=SLV.use;SLV.use=id;
   if(!slSave()){SLV.list.pop();SLV.use=old;await modal('<h3>保存できませんでした</h3><p class="sub">ブラウザの保存領域がいっぱいか、保存が止められています。</p>',[['OK','x','pri']]);return}
+  if(typeof rkPhCommit==='function')rkPhCommit();   // 画像からかいた絵なら、ここで1回へる（photo.js）
   slCssSync();snd('save');rkClear();UI.screen='atelier';render();
 }
 // アトリエのスリーブのらん

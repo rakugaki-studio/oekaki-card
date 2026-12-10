@@ -24,6 +24,8 @@ const RK_TICON=(()=>{const s=(d,x='')=>`<svg class="ti" viewBox="0 0 16 16" aria
     sel:s('M2.5 3.5h11v9h-11Z','stroke-dasharray="2.2 1.8"'),pick:s('M10.5 2.5l3 3-2 2-3-3Z M9.5 5.5l-6 6v2h2l6-6'),
     gear:s('M8 5.5a2.5 2.5 0 1 0 .01 0Z M8 1.5v2 M8 12.5v2 M1.5 8h2 M12.5 8h2 M3.4 3.4l1.4 1.4 M11.2 11.2l1.4 1.4 M3.4 12.6l1.4-1.4 M11.2 4.8l1.4-1.4'),
     undo:s('M5.5 3L2.5 6l3 3 M2.5 6h7a3.5 3.5 0 0 1 0 7h-3'),redo:s('M10.5 3l3 3-3 3 M13.5 6h-7a3.5 3.5 0 0 0 0 7h3'),
+    wand:s('M2.5 13.5l8-8 M9 4l3 3 M12.5 1.5v2.5 M15 2.75h-2.5 M4.5 2v2 M5.5 3h-2 M13.5 9v2 M14.5 10h-2'),
+    photo:s('M2 3.5h12v9H2Z M2 10.5l3.5-3.5 3 3 2-2 3.5 3.5 M10.5 5a1.1 1.1 0 1 0 .01 0Z'),
     hand:s('M5 9V4.5a1 1 0 0 1 2 0V8 M7 8V3.5a1 1 0 0 1 2 0V8 M9 8V4.5a1 1 0 0 1 2 0V9 M11 9V6.5a1 1 0 0 1 2 0V10c0 2.5-2 4-4.5 4S4 12.5 3 10.5L2 8.5a1 1 0 0 1 1.7-1L5 9')}})();
 function drawHTML(){
   const tb=(act,k,ic,lab,extra='')=>`<button class="tb" data-act="${act}" ${act==='dtool'?`data-t="${k}"`:''} data-g="${k}" ${extra}>${RK_TICON[ic]}<span>${lab}</span></button>`;
@@ -38,6 +40,8 @@ function drawHTML(){
       <p class="dhint" id="dhint"></p>
     </div>
     <div class="dtools">
+      <!-- 2026-12-10 ユーザー「おまかせでかく・画像からかくを もっとわかりやすい場所に」→ せってい の中から、道具の上に出した -->
+      <div class="dquick"><button class="btn" data-act="drandom" title="ランダムな絵をかく">${RK_TICON.wand}<span>おまかせでかく</span></button><button class="btn" data-act="dphoto" title="えらんだ画像を絵にしてかく（カードにできるのは1日${typeof RK_PH_MAX!=='undefined'?RK_PH_MAX:3}回まで）">${RK_TICON.photo}<span>画像からかく</span><small></small></button></div>
       <div class="dbar" role="toolbar" aria-label="道具">
         <button class="tb curc" data-act="dpal" aria-label="いろをえらぶ"><i></i><span>いろ</span></button>
         ${tb('dtool','pen','pen','ペン')}${tb('dtool','fill','fill','ぬる','title="とじた形の中をタップしてぬる"')}${tb('dtgrp','erase','erase','けす')}${tb('dtgrp','shape','shape','図形')}
@@ -67,7 +71,7 @@ function drawHTML(){
       <!-- せってい（ふだんはしまっておく） -->
       <div class="dset" id="dset" hidden>
         <div class="drow2"><button class="btn chip" data-act="dmirror" title="かいた線が左右にうつる">左右対称</button><button class="btn chip" data-act="dsmooth">手ぶれ補正 ふつう</button><button class="btn chip" data-act="dsnap" title="線のさいごで指を止めると、まる・まっすぐにととのえる">ととのえ</button></div>
-        <div class="drow2"><button class="btn ghost" data-act="dtpl">おてほん</button><button class="btn ghost" data-act="dtploff" hidden>下絵を消す</button><button class="btn ghost" data-act="drandom" title="ランダムな絵をかく">おまかせでかく</button><button class="btn ghost" data-act="dphoto" title="えらんだ画像を絵にしてかく（1日3回まで）">画像からかく</button><button class="btn ghost" data-act="dclear">ぜんぶ消す</button></div>
+        <div class="drow2"><button class="btn ghost" data-act="dtpl">おてほん</button><button class="btn ghost" data-act="dtploff" hidden>下絵を消す</button><button class="btn ghost" data-act="dclear">ぜんぶ消す</button></div>
       </div>
       <button class="btn pri judgeb" data-act="judge">鑑定する</button>
     </div>
@@ -76,6 +80,7 @@ function drawHTML(){
 }
 async function rkJudge(){
   if(rk.busy)return;
+  if(typeof rkPhBlock==='function'&&await rkPhBlock())return;   // 画像からかいた絵で、きょうの回数がもうない（photo.js）
   const f=rkAnalyze();
   if(!f){await modal('<h3>もう少しかいてね</h3><p class="sub">線がほとんどないので、鑑定できません。</p>',[['OK','x','pri']]);return}
   rk.busy=true;const jb=$('[data-act="judge"]');if(jb){jb.disabled=true;jb.textContent='鑑定中…'}
@@ -153,6 +158,7 @@ async function rkJudge(){
     if(sure&&wordHit&&wordHit.lb&&feat&&typeof rkTeachAdd==='function')rkTeachAdd(wordHit.lb.en,feat);
     // 「これかな？」で その人が えらんだ物は たしかなので おぼえる（何の絵か分からない絵にだけ使うので、分かる絵の鑑定はかわらない）
     if(chosen&&feat&&typeof rkTeachAdd==='function')rkTeachAdd(chosen.hit.lb?chosen.hit.lb.en:RK_LABELS[chosen.hit.i].en,feat);
+    if(typeof rkPhCommit==='function')rkPhCommit();   // 画像からかいた絵なら、ここで1回へる（photo.js）
     snd('save');rkSyncDeck();rkClear();UI.screen='atelier';render();
     // あそびかた体験のとちゅう：X に投稿するか の代わりに、カードの見かた → 対戦へ（js/ui/tutorial.js）
     if(typeof TUT!=='undefined'&&TUT.on&&TUT.step==='draw'){tutAfterCard(d);return}

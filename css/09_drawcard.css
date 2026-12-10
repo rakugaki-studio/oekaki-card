@@ -115,6 +115,13 @@
 .btn.chip.shp{padding:6px 10px}
 .btn.chip.shp .ic2{width:18px;height:18px}
 .dset{display:flex;flex-direction:column;gap:6px;padding:8px;background:#fffdf6;border:1.5px dashed var(--line2);border-radius:8px}
+/* おまかせでかく・画像からかく（2026-12-10、せってい の中から道具の上へ出した） */
+.dquick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dquick .btn{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:9px 8px;font-size:14px;font-weight:700;background:#fff7df;line-height:1.2}
+.dquick .btn .ti{width:20px;height:20px}
+.dquick .btn small{flex-basis:100%;text-align:center;font-size:11px;font-weight:400;color:var(--ink2)}
+.dquick .btn[disabled]{opacity:.45}
+.dquick .btn.dim{background:#f1eee6;color:var(--ink2)}
 .zctl .btn .ti{width:16px;height:16px}
 .zctl .btn.on{background:var(--brass)}
 @media (max-width:380px){.tb{font-size:9.5px}.tb .ti{width:20px;height:20px}}
@@ -135,3 +142,6 @@
 .cands{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}
 .cands span{font-size:13px;color:var(--sub);margin-right:2px}
 .cands .btn.chip{padding:6px 12px;font-size:14px}
+
+/* 画像からかく：主役をさがしているあいだ（photo.js rkPhWait） */
+.phwait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;max-width:80%;padding:10px 14px;background:#fffdf6;border:1.5px solid var(--pencil);border-radius:8px;box-shadow:2px 3px 0 var(--pencil);font:700 13px/1.5 var(--goth);color:var(--ink);text-align:center;pointer-events:none}
