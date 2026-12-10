@@ -145,3 +145,10 @@
 
 /* 画像からかく：主役をさがしているあいだ（photo.js rkPhWait） */
 .phwait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;max-width:80%;padding:10px 14px;background:#fffdf6;border:1.5px solid var(--pencil);border-radius:8px;box-shadow:2px 3px 0 var(--pencil);font:700 13px/1.5 var(--goth);color:var(--ink);text-align:center;pointer-events:none}
+
+/* 画像からかく：切りぬきを見せて指でなおす（photo.js rkPhEdit） */
+.phed{display:flex;justify-content:center;margin:8px 0 6px}
+.phed canvas{display:block;border:2px solid var(--pencil);border-radius:6px;background:#fff;touch-action:none;cursor:crosshair}
+.phtools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:4px 0}
+.phtools .phsz{display:inline-flex;gap:4px;margin-left:4px}
+.phtools .btn.chip{padding:5px 10px;font-size:12.5px}

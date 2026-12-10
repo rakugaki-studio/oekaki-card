@@ -2,17 +2,18 @@
 /* ---- 画像からかく（2026-12-10 ユーザー指示「1日に3回だけ画像を使い、その画像の絵をお絵かきでかいてもらえる」）----
    えらんだ画像を、この端末の中だけで（どこにも送らない）色の数をへらした絵にして、おまかせと同じように少しずつかく。
    かいたあとは、ふつうの線・ぬりとして足したり消したり鑑定できる。
-   2026-12-10 ユーザー「全然画像を読み取ってないのでもっと細かく」→ こまかくした：
-   ・RK_PH_N×RK_PH_N（220）にちぢめ、ぼかしは軽く1回だけ。色は Lab（目で見た色の差）で k-means、RK_PH_K（16）色
-   ・ばらばらの1画素だけ まわりの色にそろえる（細い線は残す）。4画素より小さいつぶは となりの色へ
-   ・同じ色のつながった所を1つずつ形にしてぬる（t:'poly'）。形の大きい順にぬるので、穴の中の形は上にかさなる
-   ・画像のふちの6割以上が同じ色なら背景として ぬらない（紙のまま）。そのときは形のまわりを黒っぽい線でかく
    回数：localStorage tr_photo {d:日付,n:回数}。1日 RK_PH_MAX 回。
-   2026-12-10 ユーザー「回数が減るのはカード化したとき」→ 画像からかいた絵（rk.photo）を「カードにする」「スリーブにする」で保存したときに1回へる。
-   rk.photo は rkClear（ぜんぶ消す・カードにしたあと など）で消える
-   2026-12-10 ユーザー「もっと解像度高くしてキャラクターやモノだけを認識して書いて」→ 320px に。主役（キャラクター・物）を rkPhSubject で見つけ、
-   そのまわりを切りだして紙いっぱいに、主役の所だけをかく（背景はかかない）。見つけられないとき（読みこめない・何も目立たない）は画像ぜんぶ */
-const RK_PH_MAX=3,RK_PH_KEY='tr_photo',RK_PH_N=320,RK_PH_K=16;
+   ・2026-12-10 ユーザー「回数が減るのはカード化したとき」→ 画像からかいた絵（rk.photo）を「カードにする」「スリーブにする」で保存したときに1回へる。
+     rk.photo は rkClear（ぜんぶ消す・カードにしたあと など）で消える
+   ・2026-12-10 ユーザー「全然画像を読み取ってないのでもっと細かく」→ 色は Lab で k-means 16色、同じ色のつながった所を1つずつ形にしてぬる
+   ・2026-12-10 ユーザー「キャラクターやモノだけを認識して書いて」→ 主役を rkPhSubject で見つけ、そのまわりを切りだして紙いっぱいに、主役の所だけをかく
+   ・2026-12-10 ユーザー「もっとキャラクターの認識度を上げて」「切り抜きがうまくいかない場合がある」→
+     見つけたあと色で広げる rkPhRefine ＋ かく前に切りぬきを見せて、指でなおせる rkPhEdit（のこす・けす・画像ぜんぶ）
+     （大きいモデル silueta 44MB もためしたが、ねこの体やオウムの尾が欠けて よくならなかった）
+   ・同じとき「もっと解像度高くして」「若干デフォルメにして」→ RK_PH_N=448（紙 512 の中の 464 とほぼ同じ）。
+     デフォルメ：たて長の主役（立っているキャラ）は頭のあたりを約1.18倍にふくらませる。それ以外はまん中を少しだけ。
+     形のかどを少し丸め（チャイキン1回）、色を少しあざやかに、まわりの線を太めに */
+const RK_PH_MAX=3,RK_PH_KEY='tr_photo',RK_PH_N=448,RK_PH_K=16;
 const RK_PH_D8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];   // 右から時計まわり（y は下向き）
 const RK_PH_D4=[[1,0],[0,1],[-1,0],[0,-1]];
 function rkPhDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -35,46 +36,60 @@ function rkPhotoPick(){
   document.body.appendChild(inp);inp.click();
 }
 function rkPhLoad(src){return new Promise((res,rej)=>{const url=typeof src==='string'?src:URL.createObjectURL(src),im=new Image();im.onload=()=>res({im,url});im.onerror=()=>rej(new Error('load'));im.src=url})}
+// 画像をえらんだ → 主役をさがす → 切りぬきを見せる（なおせる）→ かく
 async function rkPhotoFile(file){
   if(rk.busy)return;
   let L;try{L=await rkPhLoad(file)}catch(e){rkPhMsg('この画像はよみこめませんでした。ほかの画像をえらんでください。');return}
   const done=()=>{if(L.url.startsWith('blob:'))URL.revokeObjectURL(L.url)};
-  const v=await modal(`<h3>画像からかく</h3><div style="text-align:center;margin:8px 0"><img src="${L.url}" alt="" style="max-width:180px;max-height:180px;border:2px solid #2b2b2b;border-radius:6px;background:#fff"></div>
-    <p class="sub">画像の中のキャラクターや物を見つけて、それだけを絵にして かきます。カードにしたときに1回へります（きょうは あと${rkPhLeft()}回）。${rkLive().length?'<br>いまの絵は消えます。':''}<br>画像はこの中だけで使い、どこにも送りません。</p>`,[['かく','y','pri'],['やめる','n']]);
-  if(v!=='y'||rkPhLeft()<=0||rk.busy){done();return}
-  rk.busy=true;rkToolsUI();rkPhWait(true);
+  rk.busy=true;rkToolsUI();rkPhWait('画像の中のキャラクターや物をさがしています…');
+  let seg=null;
+  try{seg=await rkPhSubject(L.im,p=>rkPhWait('見つける道具をよみこんでいます… '+Math.round(p*100)+'%（はじめの1回だけ）'))}
+  catch(e){console.warn('[photo seg]',e);seg=null}   // 見つけられなければ画像ぜんぶから（切りぬきで けせる）
+  finally{rkPhWait(false);rk.busy=false;rkToolsUI()}
+  const ed=await rkPhEdit(L,seg);
+  if(ed===false||rkPhLeft()<=0||rk.busy){done();return}
+  if(ed==='empty'){done();rkPhMsg('かく所がありません。「のこす」で、かきたい所をなぞってください。');return}
+  rk.busy=true;rkToolsUI();rkPhWait('絵にしています…');
   let plan=null;
-  try{
-    let seg=null;try{seg=await rkPhSubject(L.im)}catch(e){console.warn('[photo seg]',e)}   // 見つけられなければ画像ぜんぶ
-    plan=rkPhConvert(L.im,seg);
-  }catch(e){console.error('[photo]',e);plan=null}
+  await rkFrame();
+  try{plan=rkPhConvert(L.im,ed)}catch(e){console.error('[photo]',e);plan=null}
   finally{rkPhWait(false);rk.busy=false;rkToolsUI();done()}
   if(!plan||!plan.length){rkPhMsg('うまく絵にできませんでした。ほかの画像をえらんでください。');return}
   await rkPhDraw(plan);
 }
-// 紙の上の「さがしています…」（はじめての時は 見つける道具 約16MB を読むので少しかかる）
-function rkPhWait(on){
-  let d=document.getElementById('phwait');if(!on){if(d)d.remove();return}
-  const pw=$('#padw');if(!pw||d)return;
-  d=document.createElement('div');d.id='phwait';d.className='phwait';d.textContent='画像の中のキャラクターや物をさがしています…';pw.appendChild(d);
+// 紙の上のお知らせ（false で消す）
+function rkPhWait(t){
+  let d=document.getElementById('phwait');if(!t){if(d)d.remove();return}
+  const pw=$('#padw');if(!pw)return;
+  if(!d){d=document.createElement('div');d.id='phwait';d.className='phwait';pw.appendChild(d)}
+  d.textContent=t;
 }
 
-/* ---- キャラクターや物を見つける（2026-12-10 ユーザー「キャラクターやモノだけを認識して書いて」）----
+/* ---- キャラクターや物を見つける ----
    ・すきとおった所がある画像（切りぬいた絵）：すきとおっていない所がそのまま主役
    ・そのほか：U^2-Netp（目立つ物を見つけるモデル。js/photoseg/、ライセンスは LICENSE.txt）を ONNX Runtime Web で、この端末の中で動かす
-   答え：{S, m}＝画像ぜんたいを S×S にのばしたときの、主役らしさ 0〜1（主役のかたまりだけ残す）。見つからなければ null */
+   答え：{S, m}＝画像ぜんたいを S×S にのばしたときの、主役らしさ 0〜1（.5以上が主役） */
 const RK_PH_SEG='js/photoseg/',RK_PH_SS=320;
 let rkPhSess=null;
 function rkPhScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script '+src));document.head.appendChild(s)})}
-async function rkPhSession(){
+// モデル（4.6MB）を、どこまで読んだか見せながら読む
+async function rkPhFetch(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error('fetch '+r.status);
+  const n=+r.headers.get('content-length')||0;if(!r.body||!n||!onp)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(Math.min(1,got/n))}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+async function rkPhSession(onp){
   if(!rkPhSess)rkPhSess=(async()=>{
     if(typeof ort==='undefined')await rkPhScript(RK_PH_SEG+'ort.wasm.min.js');
     ort.env.wasm.wasmPaths=new URL(RK_PH_SEG,document.baseURI).href;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
-    return ort.InferenceSession.create(RK_PH_SEG+'u2netp.onnx',{executionProviders:['wasm']});
+    const buf=await rkPhFetch(RK_PH_SEG+'u2netp.onnx',onp);
+    return ort.InferenceSession.create(buf,{executionProviders:['wasm']});
   })();
   try{return await rkPhSess}catch(e){rkPhSess=null;throw e}
 }
-async function rkPhSubject(im){
+async function rkPhSubject(im,onp){
   const S=RK_PH_SS,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});
   x.imageSmoothingQuality='high';x.drawImage(im,0,0,S,S);
   let d=x.getImageData(0,0,S,S).data,m=new Float32Array(S*S);
@@ -86,21 +101,108 @@ async function rkPhSubject(im){
     let mx=1;for(let i=0;i<d.length;i+=4)mx=Math.max(mx,d[i],d[i+1],d[i+2]);
     const inp=new Float32Array(3*S*S),mean=[.485,.456,.406],sd=[.229,.224,.225];
     for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)inp[ch*S*S+i]=(d[i*4+ch]/mx-mean[ch])/sd[ch];
-    const sess=await rkPhSession();
+    const sess=await rkPhSession(onp);
+    if(onp)rkPhWait('画像の中のキャラクターや物をさがしています…');
     const out=await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',inp,[1,3,S,S])});
     const o=out[sess.outputNames[0]].data;let mi=1e9,ma=-1e9;for(let i=0;i<S*S;i++){const v=o[i];if(v<mi)mi=v;if(v>ma)ma=v}
     for(let i=0;i<S*S;i++)m[i]=(o[i]-mi)/((ma-mi)||1);
+    m=rkPhRefine(m,d,S);
   }
   // 主役のかたまり：いちばん大きいかたまりと、その15%以上のかたまりだけ残す（小さなごみは消す）
-  const cm=new Int32Array(S*S).fill(-1),cs=[];
-  for(let s=0;s<S*S;s++){if(cm[s]>=0||m[s]<.5)continue;const id=cs.length,st=[s];let n=0;cm[s]=id;
-    while(st.length){const k=st.pop();n++;const X=k%S,Y=(k/S)|0;
-      for(const[dx,dy]of RK_PH_D8){const A=X+dx,B=Y+dy;if(A<0||B<0||A>=S||B>=S)continue;const j=B*S+A;if(cm[j]<0&&m[j]>=.5){cm[j]=id;st.push(j)}}}
-    cs.push(n)}
-  if(!cs.length)return null;
-  const big=Math.max(...cs),keep=cs.map(n=>n>=big*.15);let tot=0;cs.forEach((n,i)=>{if(keep[i])tot+=n});
+  const cs=rkPhBlobs(m,S);
+  if(!cs.list.length)return null;
+  const big=Math.max(...cs.list),keep=cs.list.map(n=>n>=big*.15);let tot=0;cs.list.forEach((n,i)=>{if(keep[i])tot+=n});
   if(tot<S*S*.003||tot>S*S*.97)return null;
-  for(let i=0;i<S*S;i++){if(m[i]>=.5){if(!keep[cm[i]])m[i]=0}}
+  for(let i=0;i<S*S;i++)if(m[i]>=.5&&!keep[cs.id[i]])m[i]=0;
+  return{S,m};
+}
+// .5以上のかたまり（8方向）：{id:画素ごとの番号, list:かたまりごとの数}
+function rkPhBlobs(m,S){
+  const id=new Int32Array(S*S).fill(-1),list=[];
+  for(let s=0;s<S*S;s++){if(id[s]>=0||m[s]<.5)continue;const k0=list.length,st=[s];let n=0;id[s]=k0;
+    while(st.length){const k=st.pop();n++;const X=k%S,Y=(k/S)|0;
+      for(const[dx,dy]of RK_PH_D8){const A=X+dx,B=Y+dy;if(A<0||B<0||A>=S||B>=S)continue;const j=B*S+A;if(id[j]<0&&m[j]>=.5){id[j]=k0;st.push(j)}}}
+    list.push(n)}
+  return{id,list};
+}
+// 切りぬきを よくする：モデルの答えだけだと、主役の中の うすく出た所が欠ける。
+// たしかな主役（m≥.5）から となりへ広げる。広げてよいのは m が少しでもあり（≥.08）、色が「主役の色」に近い所
+// （主役の色＝m≥.7、背景の色＝m<.08。色は 8×8×8 の箱で数え、まわりの箱にも少し分ける）。主役の中の小さな穴（主役の3%未満）はうめる
+function rkPhRefine(m,d,S){
+  const NN=S*S,bin=i=>((d[i*4]>>5)<<6)|((d[i*4+1]>>5)<<3)|(d[i*4+2]>>5);
+  const hf=new Float32Array(512),hb=new Float32Array(512);let nf=0,nb=0;
+  const add=(h,b)=>{const r=b>>6,g=(b>>3)&7,bl=b&7;for(let dr=-1;dr<=1;dr++)for(let dg=-1;dg<=1;dg++)for(let db=-1;db<=1;db++){const R=r+dr,G=g+dg,B=bl+db;if(R<0||G<0||B<0||R>7||G>7||B>7)continue;h[(R<<6)|(G<<3)|B]+=(dr||dg||db)?.25:1}};
+  for(let i=0;i<NN;i++){if(m[i]>=.7){add(hf,bin(i));nf++}else if(m[i]<.08){add(hb,bin(i));nb++}}
+  if(nf<50||nb<50)return m;
+  const lr=new Float32Array(512);for(let b=0;b<512;b++)lr[b]=Math.max(-3,Math.min(3,Math.log(((hf[b]+.5)/nf)/((hb[b]+.5)/nb))));
+  const F=new Uint8Array(NN),st=[];
+  for(let i=0;i<NN;i++)if(m[i]>=.5){F[i]=1;st.push(i)}
+  while(st.length){const k=st.pop(),x=k%S,y=(k/S)|0;
+    for(const[dx,dy]of RK_PH_D8){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=S||Y>=S)continue;const j=Y*S+X;
+      if(F[j]||m[j]<.08)continue;const L=lr[bin(j)];if(L>.4&&m[j]+.12*L>=.3){F[j]=1;st.push(j)}}}
+  let fn=0;for(let i=0;i<NN;i++)fn+=F[i];
+  const seen=new Uint8Array(NN);
+  for(let s=0;s<NN;s++){if(F[s]||seen[s])continue;const q=[s],px=[];seen[s]=1;let edge=false;
+    while(q.length){const k=q.pop();px.push(k);const x=k%S,y=(k/S)|0;if(x===0||y===0||x===S-1||y===S-1)edge=true;
+      for(const[dx,dy]of RK_PH_D4){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=S||Y>=S)continue;const j=Y*S+X;if(!F[j]&&!seen[j]){seen[j]=1;q.push(j)}}}
+    if(!edge&&px.length<fn*.03)for(const k of px)F[k]=1}
+  const out=new Float32Array(NN);for(let i=0;i<NN;i++)out[i]=F[i]?Math.max(.5,m[i]):Math.min(.49,m[i]);
+  return out;
+}
+
+/* ---- 切りぬきを見せて、指でなおす（rkPhEdit）----
+   うすい所はかかない所。「のこす」「けす」でなぞる。答え：{S,m}（主役）／null（画像ぜんぶ）／'empty'（何もない）／false（やめる） */
+async function rkPhEdit(L,seg){
+  const S=RK_PH_SS,auto=seg?seg.m.slice():null;
+  let m=seg?seg.m.slice():new Float32Array(S*S).fill(1);
+  const im=L.im,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;
+  const box=Math.max(160,Math.min(300,(window.innerWidth||360)-90)),sc=Math.min(box/iw,box/ih),cw=Math.max(60,Math.round(iw*sc)),ch=Math.max(60,Math.round(ih*sc));
+  const html=`<h3>画像からかく</h3>
+    <p class="sub">${seg?'うすくなっていない所を かきます。ずれていたら、指でなぞって直せます。':'キャラクターや物を見つけられませんでした。かかない所を「けす」でなぞってください（そのままなら画像ぜんぶ）。'}</p>
+    <div class="phed"><canvas id="phcv" style="width:${cw}px;height:${ch}px"></canvas></div>
+    <div class="phtools"><button class="btn chip on" data-pht="add">のこす</button><button class="btn chip" data-pht="del">けす</button><span class="phsz">${[['s','細',7],['m','中',14],['l','太',26]].map(([k,n,r])=>`<button class="btn chip${k==='m'?' on':''}" data-phs="${r}" aria-label="太さ ${n}">${n}</button>`).join('')}</span></div>
+    <div class="phtools"><button class="btn chip" data-pha="undo">ひとつもどす</button>${seg?'<button class="btn chip" data-pha="auto">はじめの形</button>':''}<button class="btn chip" data-pha="all">画像ぜんぶ</button></div>
+    <p class="sub">カードにしたときに1回へります（きょうは あと${rkPhLeft()}回）。${rkLive().length?'いまの絵は消えます。':''}画像はこの中だけで使い、どこにも送りません。</p>`;
+  const pr=modal(html,[['この形でかく','y','pri'],['やめる','n']],'phbox');
+  const cv=document.getElementById('phcv');
+  if(cv){
+    const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);const g=cv.getContext('2d');
+    const ov=document.createElement('canvas');ov.width=ov.height=S;const og=ov.getContext('2d'),od=og.createImageData(S,S);
+    let tool='add',rad=14,last=null,queued=false;const hist=[];
+    const paint=()=>{queued=false;const D=od.data;
+      for(let i=0;i<S*S;i++){const on=m[i]>=.5,x=i%S,y=(i/S)|0,j=i*4;
+        if(!on){D[j]=250;D[j+1]=248;D[j+2]=240;D[j+3]=205;continue}
+        const e=(x>0&&m[i-1]<.5)||(x<S-1&&m[i+1]<.5)||(y>0&&m[i-S]<.5)||(y<S-1&&m[i+S]<.5);
+        if(e){D[j]=201;D[j+1]=138;D[j+2]=28;D[j+3]=255}else D[j+3]=0}
+      og.putImageData(od,0,0);g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+      g.imageSmoothingEnabled=true;g.drawImage(im,0,0,cv.width,cv.height);g.drawImage(ov,0,0,cv.width,cv.height)};
+    const sched=()=>{if(!queued){queued=true;requestAnimationFrame(paint)}};
+    const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*S,y:(e.clientY-r.top)/r.height*S,rx:rad/r.width*S,ry:rad/r.height*S}};
+    const dab=p=>{const v=tool==='add'?1:0;for(let Y=Math.max(0,Math.floor(p.y-p.ry));Y<=Math.min(S-1,Math.ceil(p.y+p.ry));Y++)for(let X=Math.max(0,Math.floor(p.x-p.rx));X<=Math.min(S-1,Math.ceil(p.x+p.rx));X++){const a=(X+.5-p.x)/p.rx,b=(Y+.5-p.y)/p.ry;if(a*a+b*b<=1)m[Y*S+X]=v}};
+    const line=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.max(.5,Math.min(b.rx,b.ry)*.5)));for(let i=1;i<=n;i++)dab({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n,rx:b.rx,ry:b.ry})};
+    const save=()=>{hist.push(m.slice());if(hist.length>20)hist.shift()};
+    cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}save();const p=at(e);dab(p);last=p;sched()};
+    cv.onpointermove=e=>{if(!last)return;e.preventDefault();const p=at(e);line(last,p);last=p;sched()};
+    cv.onpointerup=cv.onpointercancel=()=>{if(last)snd('tap');last=null};
+    const mb=cv.closest('.mbox');
+    if(mb)mb.addEventListener('click',e=>{
+      const t=e.target.closest('[data-pht]'),s=e.target.closest('[data-phs]'),a=e.target.closest('[data-pha]');
+      if(t){tool=t.dataset.pht;mb.querySelectorAll('[data-pht]').forEach(b=>b.classList.toggle('on',b===t));snd('tap')}
+      if(s){rad=+s.dataset.phs;mb.querySelectorAll('[data-phs]').forEach(b=>b.classList.toggle('on',b===s));snd('tap')}
+      if(a){const k=a.dataset.pha;
+        if(k==='undo'){if(hist.length)m=hist.pop()}
+        else{save();if(k==='auto'&&auto)m=auto.slice();if(k==='all')m.fill(1)}
+        snd('tap');sched()}
+    });
+    if(im.complete)paint();else im.onload=paint;
+  }
+  const v=await pr;
+  if(v!=='y')return false;
+  // 小さなかけら（30画素未満）はかかない
+  const cs=rkPhBlobs(m,S);let tot=0;
+  for(let i=0;i<S*S;i++)if(m[i]>=.5){if(cs.list[cs.id[i]]<30)m[i]=0;else tot++}
+  if(tot<S*S*.003)return'empty';
+  if(tot>S*S*.97)return null;
   return{S,m};
 }
 
@@ -112,27 +214,43 @@ function rkPhLab(r,g,b){
   return[116*y-16,500*(x-y),200*(y-z)];
 }
 // 画像 → かく順の部品（random.js の S と同じ形：{poly,c} ぬる／{p,w,c} 線）。紙の 24〜488 におさめる
-// seg（rkPhSubject）があれば、主役のまわりだけを切りだして紙いっぱいに大きくし、主役の所だけをかく
+// seg があれば、主役のまわりだけを切りだして紙いっぱいに大きくし（少しデフォルメ）、主役の所だけをかく
 function rkPhConvert(im,seg){
   const N=RK_PH_N,NN=N*N,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(!iw||!ih)return null;
   let sx=0,sy=0,sw=iw,sh=ih;
   if(seg){const S=seg.S;let x0=S,y0=S,x1=-1,y1=-1;
     for(let i=0;i<S*S;i++)if(seg.m[i]>=.5){const X=i%S,Y=(i/S)|0;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
     if(x1<0)seg=null;
-    else{const px=Math.max(x1-x0,y1-y0)*.03+1;x0=Math.max(0,x0-px);y0=Math.max(0,y0-px);x1=Math.min(S,x1+1+px);y1=Math.min(S,y1+1+px);
+    else{const bw=(x1+1-x0)/S*iw,bh=(y1+1-y0)/S*ih,pw=Math.max(bw,bh)*.03/iw*S+1,ph=Math.max(bw,bh)*.03/ih*S+1;
+      x0=Math.max(0,x0-pw);y0=Math.max(0,y0-ph);x1=Math.min(S,x1+1+pw);y1=Math.min(S,y1+1+ph);
       sx=x0/S*iw;sy=y0/S*ih;sw=(x1-x0)/S*iw;sh=(y1-y0)/S*ih}}
-  const sc=N/Math.max(sw,sh),dw=Math.max(1,Math.round(sw*sc)),dh=Math.max(1,Math.round(sh*sc)),ox=(N-dw)>>1,oy=(N-dh)>>1;
+  // たて長の主役は、頭をふくらませるぶん 上を少しあけておく
+  const tall=!!seg&&sh>sw*1.15,room=tall?1.1:1;
+  const sc=N/Math.max(sw,sh*room),dw=Math.max(1,Math.round(sw*sc)),dh=Math.max(1,Math.round(sh*sc)),ox=(N-dw)>>1,oy=tall?(N-dh):(N-dh)>>1;
   const cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d',{willReadFrequently:true});
   cx.fillStyle='#fff';cx.fillRect(ox,oy,dw,dh);   // すきとおった所は白（紙）
   cx.imageSmoothingQuality='high';cx.drawImage(im,sx,sy,sw,sh,ox,oy,dw,dh);
-  const D=cx.getImageData(0,0,N,N).data;
-  // V：かく所。seg があれば主役らしさ（なめらかに読む）が0.5以上の所だけ
-  const V=new Uint8Array(NN);
+  const D0=cx.getImageData(0,0,N,N).data,M0=new Float32Array(NN);
   const segAt=(u,v)=>{const S=seg.S,X=rkClamp(u*S-.5,0,S-1),Y=rkClamp(v*S-.5,0,S-1),x0=Math.floor(X),y0=Math.floor(Y),x1=Math.min(S-1,x0+1),y1=Math.min(S-1,y0+1),fx=X-x0,fy=Y-y0,M=seg.m;
     return(M[y0*S+x0]*(1-fx)+M[y0*S+x1]*fx)*(1-fy)+(M[y1*S+x0]*(1-fx)+M[y1*S+x1]*fx)*fy};
-  for(let y=oy;y<oy+dh;y++)for(let x=ox;x<ox+dw;x++){
-    if(!seg){V[y*N+x]=1;continue}
-    const u=(sx+(x-ox+.5)/sc)/iw,v=(sy+(y-oy+.5)/sc)/ih;if(segAt(u,v)>=.5)V[y*N+x]=1}
+  for(let y=oy;y<oy+dh;y++)for(let x=ox;x<ox+dw;x++)M0[y*N+x]=seg?segAt((sx+(x-ox+.5)/sc)/iw,(sy+(y-oy+.5)/sc)/ih):1;
+  // デフォルメ：ふくらませる（中心からの距離 d<1 の所を、まん中ほど大きく。ふちの円は動かない）
+  let D=D0,Mv=M0;
+  if(seg){let x0=N,y0=N,x1=-1,y1=-1;for(let k=0;k<NN;k++)if(M0[k]>=.5){const X=k%N,Y=(k/N)|0;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
+    if(x1>x0&&y1>y0){const w=x1-x0,h=y1-y0;let wc,wy,R,a;
+      if(h>w*1.15){let sxm=0,n=0;for(let Y=y0;Y<y0+h*.25;Y++)for(let X=x0;X<=x1;X++)if(M0[Y*N+X]>=.5){sxm+=X;n++}
+        wc=n?sxm/n:(x0+x1)/2;wy=y0+h*.2;R=Math.min(h*.32,w*.9);a=.15}
+      else{wc=(x0+x1)/2;wy=y0+h*.42;R=Math.max(w,h)*.6;a=.07}
+      D=new Uint8ClampedArray(NN*4);Mv=new Float32Array(NN);
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=y*N+x,dx=x+.5-wc,dy=y+.5-wy,dd=Math.hypot(dx,dy)/R;
+        let px=x,py=y;if(dd<1){const f=1-a*(1-dd*dd)*(1-dd*dd);px=wc+dx*f-.5;py=wy+dy*f-.5}
+        px=rkClamp(px,0,N-1);py=rkClamp(py,0,N-1);const ix=Math.floor(px),iy=Math.floor(py),jx=Math.min(N-1,ix+1),jy=Math.min(N-1,iy+1),fx=px-ix,fy=py-iy;
+        const w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy,a00=iy*N+ix,a10=iy*N+jx,a01=jy*N+ix,a11=jy*N+jx;
+        Mv[k]=M0[a00]*w00+M0[a10]*w10+M0[a01]*w01+M0[a11]*w11;
+        for(let c=0;c<4;c++)D[k*4+c]=D0[a00*4+c]*w00+D0[a10*4+c]*w10+D0[a01*4+c]*w01+D0[a11*4+c]*w11}}}
+  // V：かく所
+  const V=new Uint8Array(NN);
+  if(seg){for(let k=0;k<NN;k++)if(Mv[k]>=.5)V[k]=1}else for(let y=oy;y<oy+dh;y++)for(let x=ox;x<ox+dw;x++)V[y*N+x]=1;
   const inV=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&V[y*N+x]===1;
   const idx=[];for(let k=0;k<NN;k++)if(V[k])idx.push(k);
   if(idx.length<64)return null;
@@ -145,16 +263,16 @@ function rkPhConvert(im,seg){
   for(const k of idx){const c=rkPhLab(R[k],G[k],B[k]);La[k]=c[0];Aa[k]=c[1];Ba[k]=c[2]}
   // k-means（Lab。はじめの色は k-means++、たねは決めうちなので同じ画像なら同じ絵）
   const rnd=rkRng(20261210),d2=(k,c)=>{const a=La[k]-c[0],b=Aa[k]-c[1],e=Ba[k]-c[2];return a*a+b*b+e*e};
-  const smp=[];for(let i=0,st=Math.max(1,Math.floor(idx.length/4000));i<idx.length;i+=st)smp.push(idx[i]);
+  const smp=[];for(let i=0,st=Math.max(1,Math.floor(idx.length/6000));i<idx.length;i+=st)smp.push(idx[i]);
   const C=[];{const k=smp[Math.floor(rnd()*smp.length)];C.push([La[k],Aa[k],Ba[k]])}
   {const w=smp.map(k=>d2(k,C[0]));
     while(C.length<RK_PH_K){let tot=0;for(const v of w)tot+=v;if(tot<1)break;
       let t=rnd()*tot,j=0;for(;j<w.length-1;j++){t-=w[j];if(t<=0)break}const k=smp[j],c=[La[k],Aa[k],Ba[k]];C.push(c);
       smp.forEach((k,i)=>{const v=d2(k,c);if(v<w[i])w[i]=v})}}
   const K=C.length,Lb=new Int16Array(NN).fill(-1),RGB=C.map(()=>[255,255,255]);
-  for(let it=0;it<12;it++){const S=C.map(()=>[0,0,0,0,0,0,0]);
-    for(const k of idx){let bi=0,bd=1e18;for(let c=0;c<K;c++){const v=d2(k,C[c]);if(v<bd){bd=v;bi=c}}Lb[k]=bi;const s=S[bi];s[0]+=La[k];s[1]+=Aa[k];s[2]+=Ba[k];s[3]+=R[k];s[4]+=G[k];s[5]+=B[k];s[6]++}
-    S.forEach((s,c)=>{if(s[6]){C[c]=[s[0]/s[6],s[1]/s[6],s[2]/s[6]];RGB[c]=[s[3]/s[6],s[4]/s[6],s[5]/s[6]]}})}
+  for(let it=0;it<12;it++){const Sm=C.map(()=>[0,0,0,0,0,0,0]);
+    for(const k of idx){let bi=0,bd=1e18;for(let c=0;c<K;c++){const v=d2(k,C[c]);if(v<bd){bd=v;bi=c}}Lb[k]=bi;const s=Sm[bi];s[0]+=La[k];s[1]+=Aa[k];s[2]+=Ba[k];s[3]+=R[k];s[4]+=G[k];s[5]+=B[k];s[6]++}
+    Sm.forEach((s,c)=>{if(s[6]){C[c]=[s[0]/s[6],s[1]/s[6],s[2]/s[6]];RGB[c]=[s[3]/s[6],s[4]/s[6],s[5]/s[6]]}})}
   // ばらばらの画素（まわり8つのうち同じ色が1つ以下）だけ、まわりで多い色にそろえる
   {const L2=Lb.slice();
     for(const k of idx){const x=k%N,y=(k/N)|0,cnt=new Uint8Array(K);let same=0;
@@ -169,23 +287,23 @@ function rkPhConvert(im,seg){
         for(const[dx,dy]of RK_PH_D4){const X=x+dx,Y=y+dy;if(!inV(X,Y))continue;const j=Y*N+X;if(comp[j]<0&&Lb[j]===lab){comp[j]=id;st.push(j)}}}
       cs.push({id,lab,px})}
     return cs};
-  // 4画素より小さいつぶは、となりで多い色に
+  // 6画素より小さいつぶは、となりで多い色に（少しだけ すっきりさせる）
   for(let pass=0;pass<2;pass++){let ch=0;
-    for(const c of label()){if(c.px.length>=4)continue;const cnt=new Array(K).fill(0);
+    for(const c of label()){if(c.px.length>=6)continue;const cnt=new Array(K).fill(0);
       for(const k of c.px){const x=k%N,y=(k/N)|0;for(const[dx,dy]of RK_PH_D4){const X=x+dx,Y=y+dy;if(!inV(X,Y))continue;const l=Lb[Y*N+X];if(l!==c.lab)cnt[l]++}}
       let b=-1,bc=0;cnt.forEach((v,l)=>{if(v>bc){bc=v;b=l}});if(b>=0){for(const k of c.px)Lb[k]=b;ch++}}
     if(!ch)break}
-  // 背景（主役を見つけられなかったときだけ）：画像のふちの6割以上をしめる色（ほぼ全部がその色なら背景にしない）
+  // 背景（主役を見つけなかったときだけ）：画像のふちの6割以上をしめる色（ほぼ全部がその色なら背景にしない）
   let bg=-1;
   if(!seg){const bc=new Array(K).fill(0),ac=new Array(K).fill(0);let bn=0,bm=0;
     for(const k of idx){ac[Lb[k]]++;const x=k%N,y=(k/N)|0;if(x===ox||x===ox+dw-1||y===oy||y===oy+dh-1){bc[Lb[k]]++;bn++}}
     bc.forEach((v,c)=>{if(v>bm){bm=v;bg=c}});if(bm<bn*.6||ac[bg]>idx.length*.85)bg=-1}
   const comps=label().filter(c=>c.lab!==bg);
-  // 色：ほんの少しあざやかに
-  const fillC=RGB.map(c=>{const m=(c[0]+c[1]+c[2])/3;return'#'+c.map(v=>Math.round(rkClamp(m+(v-m)*1.08,0,255)).toString(16).padStart(2,'0')).join('')});
+  // 色：少しあざやかに・少し明るく（デフォルメ）
+  const fillC=RGB.map(c=>{const m=(c[0]+c[1]+c[2])/3;return'#'+c.map(v=>Math.round(rkClamp((m+(v-m)*1.15)*1.03+3,0,255)).toString(16).padStart(2,'0')).join('')});
   const S0=464/N,toPaper=P=>P.map(([x,y])=>[24+(x+.5)*S0,24+(y+.5)*S0]);
   const area=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2};
-  const traceOf=(mark,id,s,eps)=>rkPhSimplify(rkPhTraceFat((x,y)=>x>=0&&y>=0&&x<N&&y<N&&mark[y*N+x]===id,s,N),eps);
+  const traceOf=(mark,id,s,eps)=>rkPhRound(rkPhSimplify(rkPhTraceFat((x,y)=>x>=0&&y>=0&&x<N&&y<N&&mark[y*N+x]===id,s,N),eps));
   const plan=[];
   // 下ぬり：かく所のかたまりを、その中でいちばん多い色で先にぬる（すき間が白く残らない）
   const fgm=new Int32Array(NN).fill(-1),fgs=[];
@@ -193,15 +311,21 @@ function rkPhConvert(im,seg){
     while(st.length){const k=st.pop();n++;cnt[Lb[k]]++;const x=k%N,y=(k/N)|0;
       for(const[dx,dy]of RK_PH_D4){const X=x+dx,Y=y+dy;if(!inV(X,Y))continue;const j=Y*N+X;if(fgm[j]<0&&Lb[j]!==bg){fgm[j]=id;st.push(j)}}}
     let dom=0;cnt.forEach((v,c)=>{if(v>cnt[dom])dom=c});fgs.push({id,s,n,dom})}
-  for(const f of fgs.filter(f=>f.n>=12).sort((a,b)=>b.n-a.n).slice(0,40)){const P=traceOf(fgm,f.id,f.s,.8);if(P.length>=3){f.P=P;plan.push({poly:toPaper(P),c:fillC[f.dom]})}}
+  for(const f of fgs.filter(f=>f.n>=16).sort((a,b)=>b.n-a.n).slice(0,40)){const P=traceOf(fgm,f.id,f.s,.9);if(P.length>=3){f.P=P;plan.push({poly:toPaper(P),c:fillC[f.dom]})}}
   // 色の形：大きい順（形のまわりの広さ。穴の中の形があとになる）
   const shapes=[];
-  for(const c of comps){const P=traceOf(comp,c.id,c.px[0],.55);if(P.length<3)continue;shapes.push({P,a:area(P),c:fillC[c.lab]})}
+  for(const c of comps){const P=traceOf(comp,c.id,c.px[0],.6);if(P.length<3)continue;shapes.push({P,a:area(P),c:fillC[c.lab]})}
   shapes.sort((a,b)=>b.a-a.a);
-  for(const s of shapes.slice(0,6000))plan.push({poly:toPaper(s.P),c:s.c});
-  // 主役を見つけた・背景があったときは、形のまわりを黒っぽい線で
-  if(seg||bg>=0)for(const f of fgs)if(f.P&&f.n>=NN*.004)plan.push({p:toPaper([...f.P,f.P[0]]),w:3,c:'#2b2b2b'});
+  for(const s of shapes.slice(0,9000))plan.push({poly:toPaper(s.P),c:s.c});
+  // 主役を見つけた・背景があったときは、形のまわりを黒っぽい太めの線で
+  if(seg||bg>=0)for(const f of fgs)if(f.P&&f.n>=NN*.004)plan.push({p:toPaper([...f.P,f.P[0]]),w:4.5,c:'#2b2b2b'});
   return plan;
+}
+// かどを少し丸める（チャイキン1回。とじた形）
+function rkPhRound(P){
+  if(P.length<6)return P;const Q=[];
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}
+  return Q;
 }
 // りんかくをたどる（ムーア近傍）。s はかたまりの いちばん上の左の画素（左どなりは外）
 function rkPhTrace(inside,s,N){
@@ -237,7 +361,7 @@ async function rkPhDraw(plan){
   rk.busy=true;rk.auto=true;const jb=$('[data-act="judge"]');if(jb)jb.disabled=true;snd('magic');rkToolsUI();
   if(rk.t0==null)rk.t0=performance.now();
   const now=()=>Math.round(performance.now()-rk.t0),put=a=>{rkApply(rk.bctx,a);rk.actions.push(a)};
-  const per=Math.max(5,Math.ceil(plan.filter(s=>s.poly).length/150));
+  const per=Math.max(5,Math.ceil(plan.filter(s=>s.poly).length/160));
   try{
     let i=0;
     for(const s of plan){
